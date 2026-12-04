@@ -1,0 +1,119 @@
+# Velvet & Thread — AI Virtual Fitting Room
+
+An AI virtual try-on storefront built for **HackTheFashion Global'26** (Try-On Commerce track, Devpost).
+Shoppers upload a photo, pick a garment, and see themselves wearing it before they buy — with size
+and fit guidance that cuts returns.
+
+- **Live demo / repo:** see the Devpost submission for the deployed link.
+- **Track:** Try-On Commerce
+- **Team:** Trọng Nguyễn Web Studio (solo — Nguyên Trọng)
+- **Powered by:** [Clothsy AI try-on API](https://clothsyai.fabricvton.com/docs/api/)
+
+## What it does
+
+| Feature | Where |
+| --- | --- |
+| AI virtual try-on — upload your photo + pick any garment (or upload your own garment photo) | Home Studio (`/`), every product page |
+| Product-page try-on with the item pre-selected | `/product/[id]` |
+| Size & fit recommender (height / weight / usual size → recommended size from the product's own size run + honest estimated-fit label + size chart) | Product pages |
+| Cart + demo checkout (add to cart, shop the whole look, demo order confirmation — no payment, no card) | Header cart, product pages, lookbook |
+| Shoppable lookbook — complete outfits, try each piece, shop the whole look | `/lookbook` |
+| Shop with category filter + search | `/shop` |
+| Demo / mock mode when no API key is set — clearly labelled mock results | Everywhere (header badge + banner) |
+
+## How the try-on works
+
+Live mode uses Clothsy's **async create + poll** pattern (the one the Clothsy docs recommend for
+storefronts; the `/tryons/sync` endpoint is meant for scripts/batch jobs and is not used). No
+request is ever held open while the image renders, so everything fits Vercel Hobby's 60 s limit.
+
+1. The browser sends the shopper's photo (multipart form) to our **server-side** Next.js route
+   `POST /api/tryon`. The Clothsy API key **never** reaches the browser.
+2. The server uploads the photo to `POST /api/v1/images` (field `file`, capped at 20 s per
+   upload) and gets an `img_…` id.
+3. The server creates the try-on with `POST /api/v1/tryons` (person image id + the garment's
+   public HTTPS URL, `title`, `consent: true`, and an `Idempotency-Key`; capped at 15 s). Clothsy
+   answers straight away with `{ id, status: "pending", pollUrl }`.
+4. Our route answers **`202` immediately** with
+   `{ ok: true, mode: "live", pending: true, tryOnId, status: "pending" }`.
+5. The studio polls `GET /api/tryon?id=<tryOnId>` every 3 s (which calls
+   `GET /api/v1/tryons/{id}` once per check), showing progress steps and the elapsed time. That
+   route always answers `200` with `{ status: "pending" | "success" | "failed", resultUrl, message,
+   tryOnId }` — a failed try-on is still `200`, so clients check `status`, not the HTTP code.
+6. On `success` the `resultUrl` is shown with an **AI-generated** label (links work for 24 hours);
+   on `failed` the shopper sees a friendly message. If the result isn't ready after ~150 s the
+   studio stops polling and shows the try-on id with a manual **Check status** button — it never
+   re-submits, which would spend another credit.
+
+One finished try-on costs 1 Clothsy credit; failed try-ons are refunded automatically.
+
+## Getting started
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+### Environment variables
+
+Copy `.env.example` to `.env.local` and fill in:
+
+| Variable | Required? | Notes |
+| --- | --- | --- |
+| `CLOTHSY_API_KEY` | No — but needed for real try-ons | Hackathon key (100 try-ons) emailed after the Google Form, or from the Clothsy platform → Developer API. **Server-side only. Never commit it, never put it in browser code.** |
+
+**Without a key the app runs in demo/mock mode:** try-ons return the shopper's own photo, and the
+studio composites a clearly labelled **SIMULATED PREVIEW — NOT AI** (garment image placed over the
+photo as an illustration, with a before/after toggle) so the demo still shows the garment "on the
+person". Nothing in mock mode pretends to be a real AI result. Add the key and restart — no code
+changes needed.
+
+**When the key arrives — test 1 real try-on immediately** (before recording any demo video):
+`CLOTHSY_API_KEY` in `.env.local`, restart, run one try-on with a sample photo, and check the
+server logs — the Clothsy client (`lib/clothsy.ts`) parses several response shapes defensively
+(`{id}` / `{data:{id}}`, `resultUrl` / `result_url`, `success` / `completed`), but the real shape
+has never been seen yet. If it differs, fix the parsers first.
+
+**Rate limiting (in-memory, per IP):** `POST /api/tryon` allows 5 try-ons / 10 min in live mode
+(each costs a credit) and 10 / 10 min in mock mode. Status polling (`GET /api/tryon?id=…`) allows
+~40 checks / minute (the studio uses ~20). Over a limit the route returns `429` with `Retry-After`,
+and the studio backs off accordingly.
+
+## Deploy (Vercel)
+
+1. Push this repo to GitHub.
+2. Import it in Vercel (framework preset: Next.js).
+3. In **Settings → Environment Variables**, add `CLOTHSY_API_KEY` (Production). Redeploy.
+4. Note: the try-on route keeps `maxDuration = 60` (the Vercel Hobby cap) only as a safety net.
+   Because the flow is async, no request waits for the image: the create request is at most
+   2 uploads × 20 s + 15 s, and each status check is capped at 10 s.
+
+## Scripts
+
+```bash
+npm run dev     # development server
+npm run build   # production build (type-check + lint + build)
+npm run start   # serve the production build
+npm run lint    # eslint
+```
+
+## Privacy & responsible use
+
+- Try-ons only run on photos of **adults who have given consent** — the UI requires a consent
+  checkbox before every try-on, and `consent: true` is sent to the API.
+- Shopper photos are uploaded to Clothsy AI for the try-on only; uploaded images are deleted
+  automatically (at most 35 days) and ids expire after 24 hours. This app stores no photos.
+- Every try-on result is labelled on screen as AI-generated.
+
+## Submission checklist (Devpost)
+
+- [ ] Code repository URL (this repo — public, MIT licence)
+- [ ] Text description (features, track, shopper/retail value)
+- [ ] Screenshots of the working project
+- [ ] Demo video, 1–3 minutes, public on YouTube (show the Clothsy API integration + the app running)
+- [ ] Testing link (Vercel deployment) — no login needed
+- [ ] Team representative: Nguyên Trọng
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).

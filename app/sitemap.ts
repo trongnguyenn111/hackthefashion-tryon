@@ -1,0 +1,39 @@
+import type { MetadataRoute } from "next";
+import { cacheLife } from "next/cache";
+import { PRODUCTS } from "@/lib/products";
+
+const BASE_URL = "https://hackthefashion-tryon-nguyenvanhat.vercel.app";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("max");
+
+  const lastModified = new Date();
+
+  return [
+    {
+      url: `${BASE_URL}/`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 1,
+    },
+    {
+      url: `${BASE_URL}/shop`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${BASE_URL}/lookbook`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    ...PRODUCTS.map((product) => ({
+      url: `${BASE_URL}/product/${product.id}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
+  ];
+}
