@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
+import "./globals.css";
+import ModeBadge from "@/components/ModeBadge";
+import { CartProvider } from "@/lib/cart";
+import CartDrawer from "@/components/CartDrawer";
+import { CartButton } from "@/components/CartButtons";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+const SITE_TITLE = "Velvet & Thread — AI Virtual Fitting Room";
+const SITE_DESCRIPTION =
+  "Try on clothes with AI before you buy. Upload your photo, pick a garment, and see yourself wearing it — powered by the Clothsy AI try-on API. Built for HackTheFashion Global'26.";
+const SOCIAL_IMAGE = {
+  url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80",
+  width: 1200,
+  height: 900,
+  alt: "A shopper carrying fashion shopping bags",
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://hackthefashion-tryon-nguyenvanhat.vercel.app"),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Velvet & Thread",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [SOCIAL_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [SOCIAL_IMAGE],
+  },
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-cream font-sans text-ink">
+        <CartProvider>
+        <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-3">
+            <Link href="/" className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-ink sm:text-lg">
+              Velvet <span className="text-accent">&amp;</span> Thread
+              <span className="ml-2 hidden rounded-full bg-ink px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-white lg:inline-block">
+                AI Fitting Room
+              </span>
+            </Link>
+            <nav className="flex min-w-0 items-center gap-0.5 text-sm font-medium max-sm:w-full max-sm:flex-wrap max-sm:justify-start sm:gap-2">
+              <Link href="/" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
+                Studio
+              </Link>
+              <Link href="/shop" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
+                Shop
+              </Link>
+              <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
+                Lookbook
+              </Link>
+              <CartButton />
+              <ModeBadge />
+            </nav>
+          </div>
+        </header>
+
+        <main className="flex-1">{children}</main>
+        <CartDrawer />
+
+        <footer className="border-t border-ink/10 bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+            <div className="grid gap-8 sm:grid-cols-3">
+              <div>
+                <p className="font-bold text-ink">
+                  Velvet <span className="text-accent">&amp;</span> Thread
+                </p>
+                <p className="mt-2 max-w-xs text-sm text-ink/60">
+                  An AI virtual fitting room. See yourself in every garment before you buy — fewer
+                  surprises, fewer returns.
+                </p>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-ink">Explore</p>
+                <ul className="mt-2 space-y-1.5 text-sm text-ink/60">
+                  <li>
+                    <Link href="/" className="hover:text-accent">
+                      Try-On Studio
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/shop" className="hover:text-accent">
+                      Shop all
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/lookbook" className="hover:text-accent">
+                      Shoppable lookbook
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-ink">Your photos, your rules</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink/60">
+                  Photos are sent to the Clothsy AI try-on service only with your consent, and are
+                  deleted automatically. Only try on photos of adults who have agreed. Try-on images
+                  are AI-generated.
+                </p>
+              </div>
+            </div>
+            <p className="mt-8 border-t border-ink/10 pt-4 text-xs text-ink/45">
+              Built for HackTheFashion Global&apos;26 (Try-On Commerce track) by Trọng Nguyễn Web Studio
+              · Powered by the Clothsy AI try-on API · Demo catalogue — checkout is a demo: no
+              payment is taken and nothing is shipped.
+            </p>
+          </div>
+        </footer>
+        </CartProvider>
+      </body>
+    </html>
+  );
+}
