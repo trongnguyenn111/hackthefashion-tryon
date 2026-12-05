@@ -11,6 +11,8 @@ import RecordView from "@/components/RecordView";
 import DeliveryEstimate from "@/components/DeliveryEstimate";
 import { colorHex, getProduct, PRODUCTS } from "@/lib/products";
 
+const BASE = "https://hackthefashion-tryon-nguyenvanhat.vercel.app";
+
 export async function generateStaticParams() {
   return PRODUCTS.map((p) => ({ id: p.id }));
 }
@@ -47,8 +49,38 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
   const product = getProduct(id);
   if (!product) notFound();
 
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    image: new URL(product.image, BASE).toString(),
+    description: product.blurb,
+    brand: {
+      "@type": "Brand",
+      name: product.brand,
+    },
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: product.rating,
+      reviewCount: product.reviews,
+    },
+    offers: {
+      "@type": "Offer",
+      price: product.price,
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+      url: `${BASE}/product/${product.id}`,
+    },
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <RecordView productId={product.id} />
       <Link href="/shop" className="text-sm font-medium text-ink/60 hover:text-accent">
         ← Back to shop

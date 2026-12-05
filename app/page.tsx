@@ -5,6 +5,22 @@ import ProductCard from "@/components/ProductCard";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import { getProduct, LOOKS, OCCASIONS, PRODUCTS, topRated, TRENDING } from "@/lib/products";
 
+const BASE = "https://hackthefashion-tryon-nguyenvanhat.vercel.app";
+
+const WEBSITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Velvet & Thread",
+  url: BASE,
+};
+
+const ORGANIZATION_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Velvet & Thread",
+  url: BASE,
+};
+
 export default function Home() {
   const featured = topRated(4);
   const trending = TRENDING.flatMap(({ id, likes }) => {
@@ -14,6 +30,18 @@ export default function Home() {
 
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(WEBSITE_JSON_LD).replace(/</g, "\\u003c"),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(ORGANIZATION_JSON_LD).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-4 pb-10 pt-12 sm:px-6 sm:pt-16">
         <div className="grid items-center gap-10 lg:grid-cols-2">
@@ -189,6 +217,11 @@ export default function Home() {
               </div>
             ))}
           </div>
+          <p className="mt-6">
+            <Link href="/about" className="text-sm font-semibold text-accent hover:underline">
+              Learn more about how we built it →
+            </Link>
+          </p>
         </div>
       </section>
 
