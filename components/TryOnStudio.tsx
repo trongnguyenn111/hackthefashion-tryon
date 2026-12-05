@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
 import BeforeAfter from "@/components/BeforeAfter";
 import { PRODUCTS, SAMPLE_PEOPLE, type Product } from "@/lib/products";
-import { useCart } from "@/lib/cart";
+import SizePills from "@/components/SizePills";
+import { defaultSizeFor, useCart } from "@/lib/cart";
 
 // Try-on lifecycle in the UI:
 //   working  → POST /api/tryon in flight (mock: whole simulated run; live:
@@ -274,6 +275,12 @@ export default function TryOnStudio({
   const [phase, setPhase] = useState<Phase>("idle");
   const [step, setStep] = useState(0);
   const [result, setResult] = useState<TryOnResponse | null>(null);
+  // Bumped on every new result, so the mock composite effect re-runs even when
+  // a re-try returns the same resultUrl string (same person + same garment).
+  const [resultSeq, setResultSeq] = useState(0);
+  // Size chosen in the result panel, tied to the garment it was picked for.
+  // Cleared wherever the garment changes, so each garment starts at its default.
+  const [sizeChoice, setSizeChoice] = useState<{ id: string; size: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"live" | "mock" | null>(null);
   const [simulatedUrl, setSimulatedUrl] = useState<string | null>(null);
@@ -294,6 +301,7 @@ export default function TryOnStudio({
   const startedAtRef = useRef(0); // when the shopper clicked "Try on"
   const pollStartedRef = useRef(0); // when auto-polling began (202 received)
   const pendingTitleRef = useRef("Garment");
+  const resultColRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/tryon")
@@ -306,6 +314,15 @@ export default function TryOnStudio({
     if (phase !== "working") return;
     const t = setInterval(() => setStep((s) => (s + 1) % PROGRESS_STEPS.length), 3500);
     return () => clearInterval(t);
+  }, [phase]);
+
+  // Narrow viewports stack inputs above the result, so the spinner would be
+  // below the fold after tapping "Try on". Scroll to it once, at "working"
+  // start only. Desktop (lg, ≥1024px) is side by side: no scroll there.
+  useEffect(() => {
+    if (phase !== "working" || window.innerWidth >= 1024) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultColRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [phase]);
 
   // Elapsed-time counter while a try-on is being created or polled.
@@ -342,6 +359,7 @@ export default function TryOnStudio({
       switch (outcome.kind) {
         case "success":
           setResult(liveResultFrom(outcome, pendingTitleRef.current));
+          setResultSeq((n) => n + 1);
           setPendingId(null);
           setPollNote(null);
           setPhase("done");
@@ -404,7 +422,7 @@ export default function TryOnStudio({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result?.resultUrl, result?.mode]);
+  }, [result?.resultUrl, result?.mode, resultSeq]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   function onPersonFile(file: File | undefined) {
@@ -438,6 +456,7 @@ export default function TryOnStudio({
     }
     setGarmentFile(file);
     setGarment(null);
+    setSizeChoice(null);
     const reader = new FileReader();
     reader.onload = () => setGarmentPreview(reader.result as string);
     reader.readAsDataURL(file);
@@ -516,6 +535,7 @@ export default function TryOnStudio({
         throw new Error(data.error ?? "The try-on failed. Please try again.");
       }
       setResult(data);
+      setResultSeq((n) => n + 1);
       setPhase("done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "The try-on failed. Please try again.");
@@ -534,6 +554,7 @@ export default function TryOnStudio({
       switch (outcome.kind) {
         case "success":
           setResult(liveResultFrom(outcome, pendingTitleRef.current));
+          setResultSeq((n) => n + 1);
           setPendingId(null);
           setPhase("done");
           break;
@@ -601,6 +622,7 @@ export default function TryOnStudio({
     setPersonPreview(null);
     setPersonSampleUrl(null);
     setGarment(look?.products[0] ?? preselected ?? null);
+    setSizeChoice(null);
     setGarmentFile(null);
     setGarmentPreview(null);
     setResult(null);
@@ -637,6 +659,7 @@ export default function TryOnStudio({
     }
     setLookIndex(i);
     setGarment(piece);
+    setSizeChoice(null);
     setGarmentFile(null);
     setGarmentPreview(null);
     setResult(null);
@@ -673,6 +696,11 @@ export default function TryOnStudio({
   const garmentName = garment?.name ?? (garmentFile ? garmentFile.name : "—");
   // While a live try-on is in flight (or awaiting a manual status check),
   // block re-submits: a second POST would spend another credit.
+  const activeSize = garment
+    ? sizeChoice?.id === garment.id && garment.sizes.includes(sizeChoice.size)
+      ? sizeChoice.size
+      : defaultSizeFor(garment)
+    : "";
   const busy = phase === "working" || phase === "pending" || phase === "timeout";
 
   return (
@@ -813,6 +841,7 @@ export default function TryOnStudio({
                       aria-label={`Select ${p.name}, $${p.price}`}
                       onClick={() => {
                         setGarment(p);
+                        setSizeChoice(null);
                         setGarmentFile(null);
                         setGarmentPreview(null);
                         setResult(null);
@@ -947,7 +976,7 @@ export default function TryOnStudio({
         </div>
 
         {/* Right: result */}
-        <div className="flex flex-col">
+        <div ref={resultColRef} className="flex scroll-mt-20 flex-col">
           <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">3</span>
             Your try-on
@@ -1150,12 +1179,22 @@ export default function TryOnStudio({
                         >
                           View product →
                         </a>
+                        <div className="flex w-full flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-ink/60">Size</span>
+                          <SizePills
+                            small
+                            sizes={garment.sizes}
+                            value={activeSize}
+                            onChange={(s) => setSizeChoice({ id: garment.id, size: s })}
+                            ariaLabel={`Choose a size for ${garment.name}`}
+                          />
+                        </div>
                         <button
                           type="button"
-                          onClick={() => addItem(garment)}
+                          onClick={() => addItem(garment, activeSize)}
                           className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
                         >
-                          Add to cart — ${garment.price}
+                          Add to cart — Size {activeSize} · ${garment.price}
                         </button>
                       </>
                     )}
