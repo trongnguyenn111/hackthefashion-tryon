@@ -128,6 +128,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       Your wishlist
                     </Link>
                   </li>
+                  <li>
+                    <Link href="/about" className="hover:text-accent">
+                      About
+                    </Link>
+                  </li>
                 </ul>
               </div>
               <div>

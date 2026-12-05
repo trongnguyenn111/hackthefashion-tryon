@@ -1142,6 +1142,56 @@ export interface FitDistribution {
   pct: number;
 }
 
+export interface RatingDistribution {
+  stars: 5 | 4 | 3 | 2 | 1;
+  count: number;
+  pct: number;
+}
+
+/** Largest-remainder apportionment so rounded integers always sum to `targetTotal`. */
+function apportion(shares: number[], targetTotal: number): number[] {
+  const sumShares = shares.reduce((a, b) => a + b, 0) || 1;
+  const exact = shares.map((s) => (s / sumShares) * targetTotal);
+  const floors = exact.map((x) => Math.floor(x));
+  const rem = targetTotal - floors.reduce((a, b) => a + b, 0);
+  const order = exact
+    .map((x, idx) => ({ idx, frac: x - floors[idx] }))
+    .sort((a, b) => b.frac - a.frac || a.idx - b.idx);
+  for (let k = 0; k < rem; k++) {
+    floors[order[k].idx] += 1;
+  }
+  return floors;
+}
+
+/** Deterministic 5★→1★ breakdown derived from `product.rating` and `product.reviews` (pct sum = 100%). */
+export function ratingDistribution(p: Product): RatingDistribution[] {
+  const totalReviews = Math.max(1, Math.round(p.reviews));
+  const deficit = Math.min(2, Math.max(0.05, 5 - p.rating));
+  const seed = Math.abs(
+    Math.imul(Math.round(p.rating * 100), 2654435761) ^ Math.imul(totalReviews, 1597334677),
+  );
+  const nudge = ((seed % 5) - 2) * 0.015 * deficit;
+
+  const w1 = (0.12 * deficit) / 4;
+  const w2 = (0.12 * deficit) / 3;
+  const w3 = Math.max(0.005, (0.22 * deficit) / 2 - nudge / 2);
+  const w4 = Math.max(0.01, 0.54 * deficit + nudge);
+  const w5 = Math.max(0.5, 1 - (w4 + w3 + w2 + w1));
+
+  const counts = apportion([w5, w4, w3, w2, w1], totalReviews);
+  if (totalReviews >= 50 && p.rating < 5 && counts[4] === 0 && counts[0] > 1) {
+    counts[0] -= 1;
+    counts[4] = 1;
+  }
+  const pcts = apportion(counts, 100);
+  const starLevels: (5 | 4 | 3 | 2 | 1)[] = [5, 4, 3, 2, 1];
+  return starLevels.map((stars, i) => ({
+    stars,
+    count: counts[i],
+    pct: pcts[i],
+  }));
+}
+
 /** 5-point fit consensus, centred on the product's own fit label. */
 export function fitFeedback(p: Product): FitDistribution[] {
   const base: Record<string, number[]> = {
@@ -1181,11 +1231,13 @@ export interface SampleReview {
   /** Reviewer context — the detail that makes a fashion review useful:
    *  height, usual size, and the size actually worn. */
   context: string;
+  /** Deterministic starting helpful-vote count before visitor votes. */
+  helpful: number;
 }
 
 const REVIEW_HEIGHTS = ["5'4\"", "5'5\"", "5'6\"", "5'7\"", "5'8\""];
 
-/** Three deterministic sample reviews per product (demo catalogue data). */
+/** Six deterministic sample reviews per product (demo catalogue data). */
 export function sampleReviews(p: Product): SampleReview[] {
   const seed = hashStr(p.id);
   const fabricWord = p.fabric.split(",")[0].toLowerCase();
@@ -1197,12 +1249,36 @@ export function sampleReviews(p: Product): SampleReview[] {
         : p.fit === "Relaxed fit"
           ? "Relaxed cut, exactly as described — easy and comfortable."
           : "True to size, no surprises.";
+  const ratingPattern =
+    p.rating >= 4.8
+      ? [5, 5, 4, 5, 5, 5]
+      : p.rating >= 4.7
+        ? [5, 4, 5, 5, 4, 5]
+        : p.rating >= 4.6
+          ? [5, 4, 5, 4, 5, 5]
+          : [5, 4, 4, 5, 4, 4];
+
+  const usedNames = new Set<string>();
+  const usedTexts = new Set<number>();
   const out: SampleReview[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++) {
     const s = seed + i * 7919;
-    const name = REVIEW_NAMES[s % REVIEW_NAMES.length];
-    const rating = p.rating >= 4.8 ? (i === 2 ? 4 : 5) : p.rating >= 4.6 ? (i === 1 ? 4 : 5) : i === 0 ? 5 : 4;
-    const text = REVIEW_TEXTS[(s >> 4) % REVIEW_TEXTS.length]
+
+    let nameIdx = (seed + i * 5) % REVIEW_NAMES.length;
+    while (usedNames.has(REVIEW_NAMES[nameIdx])) {
+      nameIdx = (nameIdx + 1) % REVIEW_NAMES.length;
+    }
+    const name = REVIEW_NAMES[nameIdx];
+    usedNames.add(name);
+
+    let textIdx = ((seed >> 4) + i * 3) % REVIEW_TEXTS.length;
+    while (usedTexts.has(textIdx)) {
+      textIdx = (textIdx + 1) % REVIEW_TEXTS.length;
+    }
+    usedTexts.add(textIdx);
+
+    const rating = ratingPattern[i];
+    const text = REVIEW_TEXTS[textIdx]
       .replace("{fabricWord}", fabricWord)
       .replace("{fitNote}", fitNote);
     // Reviewer context: usual size + the size worn (adjusted for the fit).
@@ -1211,12 +1287,14 @@ export function sampleReviews(p: Product): SampleReview[] {
     const shift = p.fit === "Runs slim — size up" ? 1 : p.fit === "Runs roomy — size down" ? -1 : 0;
     const worn = p.sizes[Math.min(p.sizes.length - 1, Math.max(0, usualIdx + shift))] ?? usual;
     const height = REVIEW_HEIGHTS[(s >> 9) % REVIEW_HEIGHTS.length];
+    const helpful = 2 + ((s >> 11) % 13);
     out.push({
       name,
       rating,
       text,
       fit: p.fit,
       context: `${height} · usually ${usual} · wore ${worn}`,
+      helpful,
     });
   }
   return out;
