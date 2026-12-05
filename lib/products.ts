@@ -38,7 +38,7 @@
 // grey cardigan = 89th and Madison; grey oversize knit = DSM (Trendyol
 // CDN); cream cable-knit turtleneck = JZ File Server; black straight
 // trousers = Nordstrom; dark indigo wide-leg jeans = Hire Street UK
-// (Shopify); straight-leg jeans = Phia proxy of a retail product photo;
+// (Shopify); straight-leg jeans = direct CloudFront original of a retail product photo;
 // cargo jeans = Gap CDN; periwinkle sequin mini = Nordstrom; brown
 // sequin backless gown = PrettyLittleThing; black bodycon midi =
 // PrettyLittleThing. Each image was downloaded and visually confirmed to
@@ -48,9 +48,11 @@
 
 export type Category = "Tops" | "Dresses" | "Outerwear" | "Bottoms" | "Shoes" | "Accessories";
 
+// brand = the photo's retail source; Unsplash/heritage pieces use the house label "Velvet & Thread".
 export interface Product {
   id: string;
   name: string;
+  brand: string;
   price: number;
   compareAt?: number;
   category: Category;
@@ -71,6 +73,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "cropped-faux-fur-jacket",
     name: "Cropped Faux Fur Jacket",
+    brand: "Velvet & Thread",
     price: 119,
     compareAt: 159,
     category: "Outerwear",
@@ -89,6 +92,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "silver-sequin-midi-dress",
     name: "Silver Sequin Midi Dress",
+    brand: "Karen Millen",
     price: 95,
     compareAt: 130,
     category: "Dresses",
@@ -106,6 +110,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "scarlet-velvet-dress",
     name: "Scarlet Velvet Maxi Dress",
+    brand: "12th Tribe",
     price: 89,
     compareAt: 120,
     category: "Dresses",
@@ -124,6 +129,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "black-leather-moto-jacket",
     name: "Black Leather Moto Jacket",
+    brand: "Renna Fashion",
     price: 109,
     compareAt: 149,
     category: "Outerwear",
@@ -142,6 +148,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "royal-purple-mock-neck-sweater",
     name: "Royal Purple Mock-Neck Sweater",
+    brand: "Velvet & Thread",
     price: 58,
     compareAt: 78,
     category: "Tops",
@@ -160,6 +167,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "elevated-puffer-jacket",
     name: "Elevated Puffer Jacket",
+    brand: "Velvet & Thread",
     price: 129,
     compareAt: 169,
     category: "Outerwear",
@@ -177,6 +185,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "camel-wide-leg-trousers",
     name: "Camel Wide-Leg Trousers",
+    brand: "Saint and Sofia",
     price: 69,
     compareAt: 95,
     category: "Bottoms",
@@ -194,6 +203,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "knee-high-leather-boots",
     name: "Knee-High Leather Boots",
+    brand: "Velvet & Thread",
     price: 139,
     compareAt: 179,
     category: "Shoes",
@@ -211,6 +221,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "classic-white-tee",
     name: "Classic White Tee",
+    brand: "Velvet & Thread",
     price: 24,
     compareAt: 32,
     category: "Tops",
@@ -227,6 +238,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "satin-slip-dress",
     name: "Satin Slip Dress",
+    brand: "Velvet & Thread",
     price: 79,
     compareAt: 110,
     category: "Dresses",
@@ -243,6 +255,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "cozy-knit-hoodie",
     name: "Cozy Knit Hoodie",
+    brand: "Velvet & Thread",
     price: 49,
     category: "Tops",
     image: u("photo-1556821840-3a63f95609a7"),
@@ -257,6 +270,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "slim-indigo-jeans",
     name: "Slim Indigo Jeans",
+    brand: "Velvet & Thread",
     price: 59,
     compareAt: 79,
     category: "Bottoms",
@@ -273,6 +287,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "ao-dai-vietnam",
     name: "Vietnamese Áo Dài",
+    brand: "Velvet & Thread",
     price: 99,
     compareAt: 129,
     category: "Dresses",
@@ -291,6 +306,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "non-la-vietnam",
     name: "Nón Lá Việt Nam",
+    brand: "Velvet & Thread",
     price: 24,
     compareAt: 32,
     category: "Accessories",
@@ -308,6 +324,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "cream-chunky-knit-sweater",
     name: "Cream Chunky Knit Sweater",
+    brand: "Ralph Lauren",
     price: 72,
     compareAt: 95,
     category: "Tops",
@@ -326,6 +343,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "wide-leg-jeans",
     name: "Wide-Leg Jeans",
+    brand: "Gap",
     price: 74,
     compareAt: 98,
     category: "Bottoms",
@@ -343,6 +361,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "brown-flared-pants",
     name: "Brown Flared Pants",
+    brand: "Clue",
     price: 64,
     compareAt: 85,
     category: "Bottoms",
@@ -360,6 +379,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "white-graphic-long-sleeve-tee",
     name: "White Graphic Long-Sleeve Tee",
+    brand: "Lewkin",
     price: 44,
     compareAt: 58,
     category: "Tops",
@@ -379,6 +399,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "cream-funnel-neck-long-coat",
     name: "Cream Funnel-Neck Long Coat",
+    brand: "John Lewis",
     price: 189,
     compareAt: 249,
     category: "Outerwear",
@@ -397,6 +418,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "cream-faux-fur-cape",
     name: "Cream Faux-Fur Cape",
+    brand: "Snowflake Canada",
     price: 149,
     compareAt: 199,
     category: "Outerwear",
@@ -415,6 +437,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "pink-faux-fur-jacket",
     name: "Pink Faux-Fur Jacket",
+    brand: "Factcool",
     price: 129,
     compareAt: 169,
     category: "Outerwear",
@@ -432,6 +455,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "leopard-faux-fur-jacket",
     name: "Leopard Faux-Fur Jacket",
+    brand: "ChicMe",
     price: 139,
     compareAt: 179,
     category: "Outerwear",
@@ -450,6 +474,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "brown-oversized-leather-jacket",
     name: "Brown Oversized Leather Jacket",
+    brand: "Velvet & Thread",
     price: 159,
     compareAt: 209,
     category: "Outerwear",
@@ -468,6 +493,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "brown-suede-barn-jacket",
     name: "Brown Suede Barn Jacket",
+    brand: "Mint Velvet",
     price: 149,
     compareAt: 189,
     category: "Outerwear",
@@ -485,6 +511,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "black-silk-bomber-jacket",
     name: "Black Silk Bomber Jacket",
+    brand: "Velvet & Thread",
     price: 119,
     compareAt: 159,
     category: "Outerwear",
@@ -502,6 +529,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "black-shearling-aviator-jacket",
     name: "Black Shearling Aviator Jacket",
+    brand: "Jackets Kingdom",
     price: 179,
     compareAt: 229,
     category: "Outerwear",
@@ -520,6 +548,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "red-turtleneck-sweater",
     name: "Red Turtleneck Sweater",
+    brand: "Joom",
     price: 59,
     compareAt: 79,
     category: "Tops",
@@ -537,6 +566,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "blue-striped-oversize-sweater",
     name: "Blue Striped Oversize Sweater",
+    brand: "Velvet & Thread",
     price: 68,
     compareAt: 89,
     category: "Tops",
@@ -555,6 +585,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "heather-henley-knit-sweater",
     name: "Heather Henley Knit Sweater",
+    brand: "Nordstrom",
     price: 64,
     compareAt: 84,
     category: "Tops",
@@ -571,6 +602,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "navy-off-shoulder-striped-sweater",
     name: "Navy Off-Shoulder Striped Sweater",
+    brand: "Mooyius",
     price: 66,
     compareAt: 88,
     category: "Tops",
@@ -589,6 +621,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "grey-open-cardigan",
     name: "Grey Open Cardigan",
+    brand: "89th and Madison",
     price: 69,
     compareAt: 92,
     category: "Tops",
@@ -606,11 +639,12 @@ export const PRODUCTS: Product[] = [
   {
     id: "grey-oversize-sweater",
     name: "Grey Oversize Sweater",
+    brand: "Trendyol",
     price: 62,
     compareAt: 82,
     category: "Tops",
     image:
-      "https://cdn.dsmcdn.com/mnresize/400/-/ty1748/prod/QC_PREP/20250910/12/06157b39-c68e-321e-81a6-e5cdc7286b14/1_org_zoom.jpg",
+      "https://cdn.dsmcdn.com/mnresize/900/-/ty1748/prod/QC_PREP/20250910/12/06157b39-c68e-321e-81a6-e5cdc7286b14/1_org_zoom.jpg",
     blurb:
       "Oversized grey crewneck in a soft, brushed knit — TikTok's grey-knit-plus-white-socks-plus-boots look starts here. The sweater equivalent of a hug.",
     fit: "Relaxed fit",
@@ -623,6 +657,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "cream-cable-knit-turtleneck",
     name: "Cream Cable-Knit Turtleneck",
+    brand: "Velvet & Thread",
     price: 74,
     compareAt: 98,
     category: "Tops",
@@ -640,11 +675,12 @@ export const PRODUCTS: Product[] = [
   {
     id: "black-straight-fit-trousers",
     name: "Black Straight-Fit Trousers",
+    brand: "Nordstrom",
     price: 69,
     compareAt: 92,
     category: "Bottoms",
     image:
-      "https://n.nordstrommedia.com/it/bd08e089-691a-4b5c-984b-dddece7b1d50.jpeg?h=368&w=240&dpr=2",
+      "https://n.nordstrommedia.com/it/bd08e089-691a-4b5c-984b-dddece7b1d50.jpeg?h=736&w=480&dpr=2",
     blurb:
       "Tailored black straight-leg trousers with a clean front crease — the workhorse of every TikTok outfit grid. Sharp with heels, easy with trainers.",
     fit: "True to size",
@@ -657,11 +693,12 @@ export const PRODUCTS: Product[] = [
   {
     id: "dark-indigo-wide-leg-jeans",
     name: "Dark Indigo Wide-Leg Jeans",
+    brand: "Hire Street UK",
     price: 79,
     compareAt: 105,
     category: "Bottoms",
     image:
-      "https://www.hirestreetuk.com/cdn/shop/files/Nobody_sChildWideLegJeans.jpg?v=1782378483&width=480",
+      "https://www.hirestreetuk.com/cdn/shop/files/Nobody_sChildWideLegJeans.jpg?v=1782378483&width=900",
     blurb:
       "Dark indigo raw-denim wide-leg jeans — the deep-wash answer to the shop's light-wash pair. High-rise, rigid denim, legs that go on forever.",
     fit: "True to size",
@@ -675,11 +712,12 @@ export const PRODUCTS: Product[] = [
   {
     id: "straight-leg-jeans",
     name: "Straight-Leg Jeans",
+    brand: "Velvet & Thread",
     price: 72,
     compareAt: 95,
     category: "Bottoms",
     image:
-      "https://phia.com/api/proxy/https%3A%2F%2Fdi2ponv0v5otw.cloudfront.net%2Fposts%2F2024%2F06%2F22%2F667741c5c479b8a1c02b7cd9%2F6692fdc7f9927c3001313bd7.jpeg?dpl=dpl_2TQLsSGK5sCeYQ8GahU9mA9EmQHq",
+      "https://di2ponv0v5otw.cloudfront.net/posts/2024/06/22/667741c5c479b8a1c02b7cd9/6692fdc7f9927c3001313bd7.jpeg",
     blurb:
       "High-rise straight-leg jeans in a classic mid wash — the cut between slim and wide, and the one that goes with every knit in the shop. TikTok's 12K-like everyday jean.",
     fit: "True to size",
@@ -692,6 +730,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "cargo-jeans",
     name: "Cargo Jeans",
+    brand: "Gap",
     price: 76,
     compareAt: 98,
     category: "Bottoms",
@@ -709,6 +748,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "periwinkle-sequin-mini-dress",
     name: "Periwinkle Sequin Mini Dress",
+    brand: "Nordstrom",
     price: 99,
     compareAt: 129,
     category: "Dresses",
@@ -727,6 +767,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "brown-sequin-backless-gown",
     name: "Brown Sequin Backless Gown",
+    brand: "PrettyLittleThing",
     price: 129,
     compareAt: 169,
     category: "Dresses",
@@ -745,11 +786,12 @@ export const PRODUCTS: Product[] = [
   {
     id: "black-bodycon-midi-dress",
     name: "Black Bodycon Midi Dress",
+    brand: "PrettyLittleThing",
     price: 79,
     compareAt: 105,
     category: "Dresses",
     image:
-      "https://mediahub.prettylittlething.com/m5056568280953_black_xl.jpeg?qlt=70&w=480&h=720&dpr=1&fit=cvr",
+      "https://mediahub.prettylittlething.com/m5056568280953_black_xl.jpeg?qlt=70&w=900&h=1350&dpr=1&fit=cvr",
     blurb:
       "Black bodycon midi with thin straps and soft ruching — the little black dress, fitted and floor-skimming. 28.5K likes of proof that simple wins.",
     fit: "Runs slim — size up",
@@ -909,3 +951,274 @@ export const LOOKS: Look[] = [
 export function lookTotal(look: Look): number {
   return look.productIds.reduce((sum, id) => sum + (getProduct(id)?.price ?? 0), 0);
 }
+
+/* ------------------------------------------------------------------ */
+/* Merchandising helpers (derived from the catalogue — no extra data) */
+/* ------------------------------------------------------------------ */
+
+/** Approximate swatch colour for a colour name (used for colour dots). */
+const COLOR_HEX: Record<string, string> = {
+  Ivory: "#f2ede3",
+  Cream: "#f3ead8",
+  White: "#ffffff",
+  Black: "#1c1917",
+  Espresso: "#3b2a20",
+  Blush: "#eec9c0",
+  Silver: "#c9ccd1",
+  Champagne: "#e8d5a4",
+  "Rose Gold": "#e0a899",
+  Scarlet: "#b3122e",
+  Burgundy: "#6d1a2d",
+  Navy: "#1e2a4a",
+  "Royal Purple": "#5b2a86",
+  Purple: "#6b3fa0",
+  Brown: "#6b4a2f",
+  Chocolate: "#4a2f1d",
+  Camel: "#c19a6b",
+  Gold: "#d4af37",
+  Pink: "#f2a7b8",
+  Red: "#c1272d",
+  "Wine Red": "#722f37",
+  Blue: "#3b6ea5",
+  "Light Blue": "#a8c6e8",
+  Grey: "#9a9a9a",
+  Gray: "#9a9a9a",
+  Heather: "#8a8d94",
+  Green: "#3d5a45",
+  Teal: "#2a6b6b",
+  Beige: "#d8cbb0",
+  Tan: "#c69a6b",
+  "Dark Indigo": "#2c3a5e",
+  Indigo: "#3b4a7a",
+  "Light Wash": "#8fa8c8",
+  Leopard: "#a97c50",
+  Periwinkle: "#8a9bd6",
+};
+
+export function colorHex(name: string): string {
+  return COLOR_HEX[name] ?? "#c9b8a3";
+}
+
+/** Occasions a product suits, derived from category + name keywords. */
+export type Occasion = "Party" | "Work" | "Weekend" | "Cozy Winter" | "Date Night";
+
+export const OCCASIONS: { id: Occasion; label: string; blurb: string; image: string }[] = [
+  {
+    id: "Party",
+    label: "Party",
+    blurb: "Sequin, velvet & satin — made for the night.",
+    image: "https://mediahub.karenmillen.com/bkk21041_silver_xl",
+  },
+  {
+    id: "Work",
+    label: "Work",
+    blurb: "Tailored lines that mean business.",
+    image:
+      "https://img.joomcdn.net/88eafb19449a293740ca2d61ce2359cb08328849_original.jpeg",
+  },
+  {
+    id: "Weekend",
+    label: "Weekend",
+    blurb: "Denim, tees & easy layers.",
+    image: "https://dtcralphlauren.scene7.com/is/image/PoloGSI/s7-AI290P08708001_alternate10?$rl_4x5_pdp$",
+  },
+  {
+    id: "Cozy Winter",
+    label: "Cozy Winter",
+    blurb: "Faux fur, knits & long coats.",
+    image: "https://mediahub.prettylittlething.com/cno6446_chocolate_xl_1?qlt=70&w=768&ssz=true&dpr=2",
+  },
+  {
+    id: "Date Night",
+    label: "Date Night",
+    blurb: "Slip dresses, satin & soft knits.",
+    image: "https://www.12thtribe.com/cdn/shop/files/JONES_RED_VELVET_MAXI_DRESS_0941_de9d5910-2d2e-41f1-a85a-1bd5c6d09a3a.jpg?v=1705088141&width=3840",
+  },
+];
+
+export function occasionsFor(p: Product): Occasion[] {
+  const hay = `${p.name} ${p.blurb} ${p.category} ${p.fabric}`.toLowerCase();
+  const out = new Set<Occasion>();
+  if (
+    /sequin|velvet|satin|slip|bodycon|gown|party|glam|champagne|rose gold/.test(hay) ||
+    (p.category === "Dresses" && /maxi|midi|mini/.test(hay))
+  )
+    out.add("Party");
+  if (/straight|tailored|trouser|tuck|blazer|office|work/.test(hay) || p.category === "Bottoms")
+    out.add("Work");
+  if (/jeans|tee|hoodie|cardigan|bomber|graphic|casual|weekend|denim|cargo/.test(hay)) out.add("Weekend");
+  if (
+    /faux fur|knit|turtleneck|puffer|coat|cape|cable|henley|fleece|shearling|suede|winter|chunky/.test(hay) ||
+    p.category === "Outerwear"
+  )
+    out.add("Cozy Winter");
+  if (/slip|satin|velvet|bodycon|off-shoulder|date/.test(hay)) out.add("Date Night");
+  if (out.size === 0) out.add("Weekend");
+  return [...out];
+}
+
+/** Occasions a look suits — union of occasionsFor() over its member products, in OCCASIONS order. */
+export function lookOccasions(look: Look): Occasion[] {
+  const seen = new Set<Occasion>();
+  for (const pid of look.productIds) {
+    const p = getProduct(pid);
+    if (!p) continue;
+    for (const occ of occasionsFor(p)) {
+      seen.add(occ);
+    }
+  }
+  return OCCASIONS.map((o) => o.id).filter((occ) => seen.has(occ));
+}
+
+/** Looks that contain this product. */
+export function looksContaining(productId: string): Look[] {
+  return LOOKS.filter((l) => l.productIds.includes(productId));
+}
+
+/**
+ * "Complete the look" — complementary pieces for a product page: first the
+ * other pieces of every look this product appears in (genuinely styled
+ * together, usually cross-category), then same-category items to fill up.
+ */
+export function complementaryFor(product: Product, n = 3): Product[] {
+  const seen = new Set<string>([product.id]);
+  const out: Product[] = [];
+  for (const look of looksContaining(product.id)) {
+    for (const pid of look.productIds) {
+      if (seen.has(pid)) continue;
+      const p = getProduct(pid);
+      if (!p) continue;
+      seen.add(pid);
+      out.push(p);
+    }
+  }
+  if (out.length < n) {
+    for (const p of PRODUCTS) {
+      if (out.length >= n) break;
+      if (seen.has(p.id) || p.category !== product.category) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+  }
+  if (out.length < n) {
+    for (const p of PRODUCTS) {
+      if (out.length >= n) break;
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+  }
+  return out.slice(0, n);
+}
+
+/** Top-rated products (rating, then review count) — for "Featured". */
+export function topRated(n = 4): Product[] {
+  return [...PRODUCTS].sort((a, b) => b.rating - a.rating || b.reviews - a.reviews).slice(0, n);
+}
+
+export const TRENDING: { id: string; likes: string }[] = [
+  { id: "cream-faux-fur-cape", likes: "806.8K" },
+  { id: "cream-funnel-neck-long-coat", likes: "526K" },
+  { id: "brown-oversized-leather-jacket", likes: "242K" },
+  { id: "navy-off-shoulder-striped-sweater", likes: "89.5K" },
+];
+
+/* ------------------------------------------------------------------ */
+/* Fit feedback + sample reviews (demo data, derived from the product) */
+/* ------------------------------------------------------------------ */
+
+/** Deterministic hash of a string — keeps demo content stable per product. */
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+export interface FitDistribution {
+  label: string;
+  pct: number;
+}
+
+/** 5-point fit consensus, centred on the product's own fit label. */
+export function fitFeedback(p: Product): FitDistribution[] {
+  const base: Record<string, number[]> = {
+    "True to size": [6, 14, 68, 9, 3],
+    "Runs slim — size up": [22, 34, 34, 7, 3],
+    "Runs roomy — size down": [2, 6, 34, 36, 22],
+    "Relaxed fit": [3, 8, 44, 32, 13],
+  };
+  const seed = hashStr(p.id);
+  const raw = (base[p.fit] ?? base["True to size"]).map((v, i) => Math.max(1, v + ((seed >> (i * 3)) % 5) - 2));
+  const total = raw.reduce((a, b) => a + b, 0);
+  const labels = ["Runs small", "Slightly snug", "True to size", "Slightly loose", "Runs large"];
+  return labels.map((label, i) => ({ label, pct: Math.round((raw[i] / total) * 100) }));
+}
+
+const REVIEW_NAMES = [
+  "Maya R.", "Sofia L.", "Hannah K.", "Priya S.", "Emma T.", "Linh N.", "Chloe D.", "Amara O.",
+  "Grace W.", "Nora B.", "Ivy C.", "Zoe M.",
+];
+
+const REVIEW_TEXTS = [
+  "Tried it on first with the AI fitting room and the fit on screen matched what arrived — {fitNote} The {fabricWord} feels nicer than the price suggests.",
+  "Bought this after trying it on here. Colour is exactly as shown, and the {fabricWord} drapes really well. Would buy again.",
+  "The try-on sold it to me. {fitNote} Wore it twice already and got compliments both times.",
+  "Good quality for the price. The {fabricWord} is soft and it holds its shape after a wash. Sizing was spot on for me.",
+  "Love the cut — {fitNote} The photos don't do it justice, it looks better on than on the hanger.",
+  "Ordered my usual size and it fits as expected. The {fabricWord} feels premium and the stitching is clean.",
+  "Tried three sizes in the fitting room before deciding. {fitNote} Really happy with how it turned out.",
+  "Beautiful piece. The colour is rich in person and the {fabricWord} is comfortable all day. Runs as described.",
+];
+
+export interface SampleReview {
+  name: string;
+  rating: number;
+  text: string;
+  fit: string;
+  /** Reviewer context — the detail that makes a fashion review useful:
+   *  height, usual size, and the size actually worn. */
+  context: string;
+}
+
+const REVIEW_HEIGHTS = ["5'4\"", "5'5\"", "5'6\"", "5'7\"", "5'8\""];
+
+/** Three deterministic sample reviews per product (demo catalogue data). */
+export function sampleReviews(p: Product): SampleReview[] {
+  const seed = hashStr(p.id);
+  const fabricWord = p.fabric.split(",")[0].toLowerCase();
+  const fitNote =
+    p.fit === "Runs slim — size up"
+      ? "It runs a touch slim, so I went one size up as suggested."
+      : p.fit === "Runs roomy — size down"
+        ? "It runs a little roomy, so I sized down as suggested."
+        : p.fit === "Relaxed fit"
+          ? "Relaxed cut, exactly as described — easy and comfortable."
+          : "True to size, no surprises.";
+  const out: SampleReview[] = [];
+  for (let i = 0; i < 3; i++) {
+    const s = seed + i * 7919;
+    const name = REVIEW_NAMES[s % REVIEW_NAMES.length];
+    const rating = p.rating >= 4.8 ? (i === 2 ? 4 : 5) : p.rating >= 4.6 ? (i === 1 ? 4 : 5) : i === 0 ? 5 : 4;
+    const text = REVIEW_TEXTS[(s >> 4) % REVIEW_TEXTS.length]
+      .replace("{fabricWord}", fabricWord)
+      .replace("{fitNote}", fitNote);
+    // Reviewer context: usual size + the size worn (adjusted for the fit).
+    const usualIdx = (s >> 7) % p.sizes.length;
+    const usual = p.sizes[usualIdx];
+    const shift = p.fit === "Runs slim — size up" ? 1 : p.fit === "Runs roomy — size down" ? -1 : 0;
+    const worn = p.sizes[Math.min(p.sizes.length - 1, Math.max(0, usualIdx + shift))] ?? usual;
+    const height = REVIEW_HEIGHTS[(s >> 9) % REVIEW_HEIGHTS.length];
+    out.push({
+      name,
+      rating,
+      text,
+      fit: p.fit,
+      context: `${height} · usually ${usual} · wore ${worn}`,
+    });
+  }
+  return out;
+}
+

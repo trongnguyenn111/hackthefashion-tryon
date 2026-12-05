@@ -81,6 +81,20 @@ export default function SizeFit({ product }: { product: Product }) {
     return { recommended, note, level, basis, available };
   }, [submitted, product, activeUsual, height, weight]);
 
+  if (product.sizes.length === 1) {
+    return (
+      <div className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
+        <h3 className="text-base font-semibold text-ink">Find your fit</h3>
+        <p className="mt-1 text-sm text-ink/60">
+          One size fits most — there&apos;s no size to choose for this piece.
+        </p>
+        <p className="mt-2 text-xs text-ink/50">
+          Cut: {product.fit} · Fabric: {product.fabric}
+        </p>
+      </div>
+    );
+  }
+
   const isNumericSizes = product.sizes.every((s) => /^\d+$/.test(s));
   const chartLabel = product.category === "Shoes" ? "Foot length (cm)" : product.category === "Bottoms" ? "Waist (in)" : "Chest (cm)";
   const chartValue = (s: string): string => {

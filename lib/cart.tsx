@@ -16,6 +16,15 @@ export interface CartLine extends CartItem {
 
 const STORAGE_KEY = "vt-cart-v1";
 
+/**
+ * Free-shipping rule for the demo shop (goal-gradient pattern: the cart shows
+ * exactly how far the order is from the threshold).
+ * Threshold ≈ 1.2× the catalogue's average order value — close enough to feel
+ * reachable, high enough to mean something.
+ */
+export const FREE_SHIPPING_THRESHOLD = 75;
+export const SHIPPING_FEE = 8;
+
 /** Default size for a quick-add: "M" when sold, else the middle of the size run. */
 export function defaultSizeFor(product: Product): string {
   if (product.sizes.includes("M")) return "M";
@@ -26,12 +35,18 @@ interface CartContextValue {
   lines: CartLine[];
   count: number;
   subtotal: number;
+  /** Demo shipping: $8 under the free-shipping threshold, $0 at/above it. */
+  shipping: number;
+  /** subtotal + shipping. */
+  total: number;
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
   addItem: (product: Product, size?: string) => void;
   addLook: (productIds: string[]) => void;
   removeItem: (productId: string, size: string) => void;
+  /** Move a line to another size (merges into the existing line if any). */
+  setSize: (productId: string, oldSize: string, newSize: string) => void;
   setQty: (productId: string, size: string, qty: number) => void;
   clear: () => void;
   lastAddedAt: number;
@@ -108,6 +123,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => prev.filter((x) => !(x.productId === productId && x.size === size)));
   }, []);
 
+  const setSize = useCallback((productId: string, oldSize: string, newSize: string) => {
+    if (oldSize === newSize) return;
+    setItems((prev) => {
+      const line = prev.find((x) => x.productId === productId && x.size === oldSize);
+      if (!line) return prev;
+      const target = prev.find((x) => x.productId === productId && x.size === newSize);
+      if (target) {
+        // Merge into the existing line, keeping both lines' positions: the
+        // merged line stays where the target was, the old line disappears.
+        // (An earlier version moved the changed line to the end of the cart,
+        // which made items jump around when shoppers changed a size.)
+        return prev
+          .filter((x) => !(x.productId === productId && x.size === oldSize))
+          .map((x) =>
+            x.productId === productId && x.size === newSize ? { ...x, qty: x.qty + line.qty } : x,
+          );
+      }
+      // Replace in place — the line keeps its position in the cart.
+      return prev.map((x) =>
+        x.productId === productId && x.size === oldSize ? { ...x, size: newSize } : x,
+      );
+    });
+  }, []);
+
   const setQty = useCallback((productId: string, size: string, qty: number) => {
     setItems((prev) =>
       qty <= 0
@@ -126,21 +165,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return { ...i, product, lineTotal: product.price * i.qty };
       })
       .filter((l): l is CartLine => l !== null);
+    const subtotal = lines.reduce((n, l) => n + l.lineTotal, 0);
+    const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
     return {
       lines,
       count: lines.reduce((n, l) => n + l.qty, 0),
-      subtotal: lines.reduce((n, l) => n + l.lineTotal, 0),
+      subtotal,
+      shipping,
+      total: subtotal + shipping,
       isOpen,
       openCart: () => setIsOpen(true),
       closeCart: () => setIsOpen(false),
       addItem,
       addLook,
       removeItem,
+      setSize,
       setQty,
       clear,
       lastAddedAt,
     };
-  }, [items, isOpen, addItem, addLook, removeItem, setQty, clear, lastAddedAt]);
+  }, [items, isOpen, addItem, addLook, removeItem, setQty, setSize, clear, lastAddedAt]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

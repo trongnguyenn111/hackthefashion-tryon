@@ -2,10 +2,15 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import TryOnStudio from "@/components/TryOnStudio";
 import ProductCard from "@/components/ProductCard";
-import { LOOKS, PRODUCTS } from "@/lib/products";
+import RecentlyViewed from "@/components/RecentlyViewed";
+import { getProduct, LOOKS, OCCASIONS, PRODUCTS, topRated, TRENDING } from "@/lib/products";
 
 export default function Home() {
-  const featured = PRODUCTS.slice(0, 4);
+  const featured = topRated(4);
+  const trending = TRENDING.flatMap(({ id, likes }) => {
+    const product = getProduct(id);
+    return product ? [{ product, likes }] : [];
+  });
 
   return (
     <div>
@@ -54,8 +59,8 @@ export default function Home() {
                 <dd className="mt-0.5 text-xl font-bold text-ink">~30 sec</dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/50">Returns cut by</dt>
-                <dd className="mt-0.5 text-xl font-bold text-ink">up to 40%*</dd>
+                <dt className="text-xs text-ink/50">Size returns cut by</dt>
+                <dd className="mt-0.5 text-xl font-bold text-ink">up to 8%*</dd>
               </div>
               <div>
                 <dt className="text-xs text-ink/50">Garments</dt>
@@ -63,8 +68,9 @@ export default function Home() {
               </div>
             </dl>
             <p className="mt-3 text-xs text-ink/45">
-              *Industry estimates for virtual try-on; our fit guidance and size recommender aim to get
-              the size right first time.
+              *Zalando reported avoiding ~8% of size-related returns in 2025 with better fit
+              guidance; our fit guidance and size recommender aim to get the size right first
+              time.
             </p>
           </div>
           <div className="relative animate-fade-up" style={{ animationDelay: "120ms" }}>
@@ -191,7 +197,7 @@ export default function Home() {
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Featured styles</h2>
-            <p className="mt-1 text-ink/60">Every product page has its own fitting room.</p>
+            <p className="mt-1 text-ink/60">Top-rated by shoppers. Every product page has its own fitting room.</p>
           </div>
           <Link href="/shop" className="shrink-0 text-sm font-semibold text-accent hover:underline">
             View all →
@@ -203,6 +209,60 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* Trending now */}
+      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Trending now</h2>
+            <p className="mt-1 text-ink/60">The pieces TikTok can&apos;t stop wearing this week.</p>
+          </div>
+          <Link href="/shop" className="shrink-0 text-sm font-semibold text-accent hover:underline">
+            View all →
+          </Link>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          {trending.map(({ product, likes }) => (
+            <div key={product.id} className="flex flex-col">
+              <span className="mb-2 inline-flex w-fit max-w-full items-center rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent ring-1 ring-accent/20">
+                Trending on TikTok · {likes} likes
+              </span>
+              <ProductCard product={product} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Shop by occasion */}
+      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Shop by occasion</h2>
+        <p className="mt-1 text-ink/60">Not sure where to start? Pick the moment — we&apos;ll pick the pieces.</p>
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {OCCASIONS.map((o) => (
+            <Link
+              key={o.id}
+              href={`/shop?occasion=${encodeURIComponent(o.id)}`}
+              className="group overflow-hidden rounded-3xl bg-white ring-1 ring-ink/10 transition hover:shadow-[0_20px_50px_-25px_rgba(28,25,23,0.4)]"
+            >
+              <div className="relative aspect-[4/3] w-full overflow-hidden">
+                <SafeImage
+                  src={o.image}
+                  alt={o.label}
+                  fill
+                  sizes="(max-width: 640px) 50vw, 20vw"
+                  className="object-cover transition duration-500 group-hover:scale-105"
+                />
+              </div>
+              <div className="p-4">
+                <p className="font-semibold text-ink group-hover:text-accent">{o.label}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-ink/55">{o.blurb}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <RecentlyViewed />
 
       {/* Lookbook teaser */}
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">

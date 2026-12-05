@@ -93,6 +93,7 @@ function SafeImageInner({ src, alt, sizes, priority = false, className, quality,
       {...sizeProps}
       sizes={sizes}
       preload={priority}
+      loading={priority ? "eager" : "lazy"}
       quality={quality}
       className={className}
       placeholder="blur"
