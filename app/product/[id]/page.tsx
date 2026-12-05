@@ -1,14 +1,45 @@
-import SafeImage from "@/components/SafeImage";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TryOnStudio from "@/components/TryOnStudio";
 import SizeFit from "@/components/SizeFit";
-import ProductCard from "@/components/ProductCard";
-import { AddToCartButton } from "@/components/CartButtons";
-import { getProduct, PRODUCTS } from "@/lib/products";
+import CompleteTheLook from "@/components/CompleteTheLook";
+import ProductReviews from "@/components/ProductReviews";
+import ProductBuy from "@/components/ProductBuy";
+import ProductImageZoom from "@/components/ProductImageZoom";
+import RecordView from "@/components/RecordView";
+import DeliveryEstimate from "@/components/DeliveryEstimate";
+import { colorHex, getProduct, PRODUCTS } from "@/lib/products";
 
 export async function generateStaticParams() {
   return PRODUCTS.map((p) => ({ id: p.id }));
+}
+
+/** Per-product metadata so a shared product link shows the right title,
+ *  description and photo (Open Graph / Twitter card) instead of the generic
+ *  site card. */
+export async function generateMetadata({ params }: PageProps<"/product/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const product = getProduct(id);
+  if (!product) return {};
+  const title = `${product.name} — $${product.price} · Velvet & Thread`;
+  const description = `${product.blurb} Try it on with AI before you buy. ★ ${product.rating} (${product.reviews} reviews).`;
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      images: [{ url: product.image, width: 900, height: 1200, alt: product.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [product.image],
+    },
+  };
 }
 
 export default async function ProductPage({ params }: PageProps<"/product/[id]">) {
@@ -16,32 +47,16 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
   const product = getProduct(id);
   if (!product) notFound();
 
-  const related = PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category).slice(0, 3);
-  const fallbackRelated = related.length > 0 ? related : PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <RecordView productId={product.id} />
       <Link href="/shop" className="text-sm font-medium text-ink/60 hover:text-accent">
         ← Back to shop
       </Link>
 
       <div className="mt-4 grid gap-10 lg:grid-cols-2">
         <div>
-          <div className="relative aspect-[3/4] overflow-hidden rounded-[2rem] bg-white ring-1 ring-ink/10">
-            <SafeImage
-              src={product.image}
-              alt={product.name}
-              fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
-              priority
-            />
-            {product.badge && (
-              <span className="absolute left-4 top-4 rounded-full bg-ink px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
-                {product.badge}
-              </span>
-            )}
-          </div>
+          <ProductImageZoom product={product} />
         </div>
 
         <div>
@@ -67,8 +82,17 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
             <p>
               <strong className="text-ink">Fabric:</strong> {product.fabric}
             </p>
-            <p>
-              <strong className="text-ink">Colours:</strong> {product.colors.join(" · ")}
+            <p className="flex items-center gap-2">
+              <strong className="text-ink">Colours:</strong>
+              {product.colors.map((c) => (
+                <span key={c} title={c} className="inline-flex items-center gap-1.5 text-ink/70">
+                  <span
+                    className="inline-block h-4 w-4 rounded-full ring-1 ring-ink/25"
+                    style={{ backgroundColor: colorHex(c) }}
+                  />
+                  {c}
+                </span>
+              ))}
             </p>
             <p>
               <strong className="text-ink">Sizes:</strong> {product.sizes.join(" · ")}
@@ -76,7 +100,16 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           </div>
 
           <div className="mt-6">
-            <AddToCartButton key={product.id} product={product} />
+            <ProductBuy key={product.id} product={product} />
+          </div>
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-ink/60">
+            <li>✓ Free shipping over $75 (demo)</li>
+            <li>✓ 30-day returns</li>
+            <li>✓ Try it on before you buy</li>
+          </ul>
+
+          <div className="mt-5">
+            <DeliveryEstimate />
           </div>
 
           <div className="mt-6">
@@ -84,6 +117,9 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           </div>
         </div>
       </div>
+
+      {/* Complete the look — curated outfits or complementary pieces */}
+      <CompleteTheLook key={product.id} product={product} />
 
       {/* Product-page fitting room */}
       <section className="mt-12">
@@ -96,15 +132,8 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
         <TryOnStudio key={product.id} preselected={product} />
       </section>
 
-      {/* Related */}
-      <section className="mt-14">
-        <h2 className="text-xl font-bold tracking-tight text-ink">Complete the look</h2>
-        <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
-          {fallbackRelated.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      </section>
+      {/* Reviews + fit feedback */}
+      <ProductReviews product={product} />
     </div>
   );
 }

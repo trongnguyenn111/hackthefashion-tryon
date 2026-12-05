@@ -115,12 +115,27 @@ function formatElapsed(totalSec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+function loadImage(src: string, timeoutMs = 8000): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new window.Image(); // window.Image — the next/image import shadows the global
     img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Could not load image: ${src.slice(0, 80)}`));
+    // Fail fast: on a slow/flaky network a hung image load would otherwise
+    // leave the user staring at "Building your simulated preview…" forever
+    // while the Download button is already visible. 8s is enough for the
+    // small sample/garment images; on timeout the UI falls back to the
+    // side-by-side before/after view.
+    const timer = window.setTimeout(() => {
+      img.src = "";
+      reject(new Error(`Timed out loading image: ${src.slice(0, 80)}`));
+    }, timeoutMs);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      reject(new Error(`Could not load image: ${src.slice(0, 80)}`));
+    };
     img.src = src;
   });
 }
@@ -155,42 +170,79 @@ async function buildSimulatedPreview(personSrc: string, garmentSrc: string, cate
   // or clips off-canvas on landscape / square photos.
   const barH = Math.max(28, Math.round(height * 0.045));
   const margin = Math.max(8, Math.round(height * 0.03));
-  let gw = width * (category === "Shoes" ? 0.55 : 0.6);
-  let gh = (gw * gnh) / gnw;
-  const targetTop =
-    category === "Shoes"
-      ? height - gh - margin
-      : category === "Bottoms"
-        ? Math.max(barH + margin, height * 0.48)
-        : Math.max(barH + margin, height * 0.24);
-  const maxGh =
-    category === "Shoes"
-      ? Math.max(60, Math.min(height * 0.45, height - barH - margin * 2))
-      : Math.max(60, height - targetTop - margin);
-  if (gh > maxGh) {
-    const fit = maxGh / gh;
-    gw *= fit;
-    gh = maxGh;
+  let drewAccessory = false;
+  if (category === "Accessories") {
+    try {
+      let aw = width * 0.4;
+      let ah = (aw * gnh) / gnw;
+      const ay = barH + Math.max(6, Math.round(height * 0.01));
+      const maxAh = Math.max(60, height - ay - margin);
+      if (ah > maxAh) {
+        const fit = maxAh / ah;
+        aw *= fit;
+        ah = maxAh;
+      }
+      const ax = (width - aw) / 2;
+      const offW = Math.max(1, Math.round(aw));
+      const offH = Math.max(1, Math.round(ah));
+      const off = document.createElement("canvas");
+      off.width = offW;
+      off.height = offH;
+      const offCtx = off.getContext("2d");
+      if (!offCtx) throw new Error("No 2D context");
+      offCtx.drawImage(garment, 0, 0, offW, offH);
+      const imageData = offCtx.getImageData(0, 0, offW, offH);
+      const pixels = imageData.data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 242 && pixels[i + 1] > 242 && pixels[i + 2] > 242) {
+          pixels[i + 3] = 0;
+        }
+      }
+      offCtx.putImageData(imageData, 0, 0);
+      ctx.drawImage(off, ax, ay, aw, ah);
+      drewAccessory = true;
+    } catch {
+      // Fall back to the standard card overlay below (e.g. CORS-tainted canvas).
+    }
   }
-  const gx = (width - gw) / 2;
-  const gyRaw = category === "Shoes" ? height - gh - margin : targetTop;
-  const gy = Math.max(barH + margin, Math.min(height - gh - margin, gyRaw));
-  ctx.save();
-  ctx.globalAlpha = 0.97;
-  ctx.shadowColor = "rgba(0,0,0,0.35)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-  const radius = Math.min(14, gw / 4, gh / 4);
-  ctx.beginPath();
-  ctx.roundRect(gx, gy, gw, gh, radius);
-  ctx.clip();
-  ctx.drawImage(garment, gx, gy, gw, gh);
-  ctx.restore();
-  ctx.strokeStyle = "rgba(255,255,255,0.9)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(gx, gy, gw, gh, radius);
-  ctx.stroke();
+  if (!drewAccessory) {
+    let gw = width * (category === "Shoes" ? 0.55 : 0.6);
+    let gh = (gw * gnh) / gnw;
+    const targetTop =
+      category === "Shoes"
+        ? height - gh - margin
+        : category === "Bottoms"
+          ? Math.max(barH + margin, height * 0.48)
+          : Math.max(barH + margin, height * 0.24);
+    const maxGh =
+      category === "Shoes"
+        ? Math.max(60, Math.min(height * 0.45, height - barH - margin * 2))
+        : Math.max(60, height - targetTop - margin);
+    if (gh > maxGh) {
+      const fit = maxGh / gh;
+      gw *= fit;
+      gh = maxGh;
+    }
+    const gx = (width - gw) / 2;
+    const gyRaw = category === "Shoes" ? height - gh - margin : targetTop;
+    const gy = Math.max(barH + margin, Math.min(height - gh - margin, gyRaw));
+    ctx.save();
+    ctx.globalAlpha = 0.97;
+    ctx.shadowColor = "rgba(0,0,0,0.35)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    const radius = Math.min(14, gw / 4, gh / 4);
+    ctx.beginPath();
+    ctx.roundRect(gx, gy, gw, gh, radius);
+    ctx.clip();
+    ctx.drawImage(garment, gx, gy, gw, gh);
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(gx, gy, gw, gh, radius);
+    ctx.stroke();
+  }
   // Label baked into the image so a screenshot can never be mistaken for AI.
   ctx.fillStyle = "rgba(251,191,36,0.95)";
   ctx.fillRect(0, 0, width, barH);
@@ -201,11 +253,21 @@ async function buildSimulatedPreview(personSrc: string, garmentSrc: string, cate
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
-export default function TryOnStudio({ preselected }: { preselected?: Product }) {
+export default function TryOnStudio({
+  preselected,
+  look,
+  idPrefix = "",
+}: {
+  preselected?: Product;
+  /** Look mode: try a whole outfit piece by piece, keeping the same photo. */
+  look?: { name: string; products: Product[] };
+  /** Optional prefix for element ids when multiple studios render on one page. */
+  idPrefix?: string;
+}) {
   const [personFile, setPersonFile] = useState<File | null>(null);
   const [personPreview, setPersonPreview] = useState<string | null>(null);
   const [personSampleUrl, setPersonSampleUrl] = useState<string | null>(null);
-  const [garment, setGarment] = useState<Product | null>(preselected ?? null);
+  const [garment, setGarment] = useState<Product | null>(preselected ?? look?.products[0] ?? null);
   const [garmentFile, setGarmentFile] = useState<File | null>(null);
   const [garmentPreview, setGarmentPreview] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
@@ -221,7 +283,12 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
   const [checking, setChecking] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [pollNote, setPollNote] = useState<string | null>(null);
-  const { addItem } = useCart();
+  // Look mode: which piece of the outfit is being tried, and finished pieces.
+  const [lookIndex, setLookIndex] = useState(0);
+  const [lookResults, setLookResults] = useState<
+    { product: Product; result: TryOnResponse; simulatedUrl: string | null }[]
+  >([]);
+  const { addItem, addLook } = useCart();
   const personInputRef = useRef<HTMLInputElement>(null);
   const garmentInputRef = useRef<HTMLInputElement>(null);
   const startedAtRef = useRef(0); // when the shopper clicked "Try on"
@@ -533,7 +600,7 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
     setPersonFile(null);
     setPersonPreview(null);
     setPersonSampleUrl(null);
-    setGarment(preselected ?? null);
+    setGarment(look?.products[0] ?? preselected ?? null);
     setGarmentFile(null);
     setGarmentPreview(null);
     setResult(null);
@@ -544,10 +611,64 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
     setPendingId(null);
     setPollNote(null);
     setElapsedSec(0);
+    setLookIndex(0);
+    setLookResults([]);
     setPhase("idle");
     if (personInputRef.current) personInputRef.current.value = "";
     if (garmentInputRef.current) garmentInputRef.current.value = "";
   }
+
+  /** Look mode: save the current piece's result, then jump to another piece. */
+  function jumpToPiece(i: number) {
+    if (!look) return;
+    const piece = look.products[i];
+    if (!piece) return;
+    if (result && garment) {
+      const entry = { product: garment, result, simulatedUrl };
+      setLookResults((prev) => {
+        const at = prev.findIndex((r) => r.product.id === garment.id);
+        if (at >= 0) {
+          const next = [...prev];
+          next[at] = entry;
+          return next;
+        }
+        return [...prev, entry];
+      });
+    }
+    setLookIndex(i);
+    setGarment(piece);
+    setGarmentFile(null);
+    setGarmentPreview(null);
+    setResult(null);
+    setError(null);
+    setSimulatedUrl(null);
+    setSimulatedFailed(false);
+    setShareState("idle");
+    setPhase("idle");
+  }
+
+  /** Look mode: finished pieces + the current one, de-duplicated (current wins). */
+  const lookTried = look
+    ? (() => {
+        const map = new Map<string, { product: Product; result: TryOnResponse; simulatedUrl: string | null }>();
+        for (const r of lookResults) map.set(r.product.id, r);
+        if (result && garment) map.set(garment.id, { product: garment, result, simulatedUrl });
+        return look.products
+          .map((p) => map.get(p.id))
+          .filter((r): r is NonNullable<typeof r> => Boolean(r));
+      })()
+    : [];
+
+  const nextUntriedIndex = look
+    ? (() => {
+        const triedIds = new Set(lookTried.map((t) => t.product.id));
+        for (let offset = 1; offset <= look.products.length; offset++) {
+          const idx = (lookIndex + offset) % look.products.length;
+          if (!triedIds.has(look.products[idx].id)) return idx;
+        }
+        return -1;
+      })()
+    : -1;
 
   const garmentName = garment?.name ?? (garmentFile ? garmentFile.name : "—");
   // While a live try-on is in flight (or awaiting a manual status check),
@@ -636,7 +757,52 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">2</span>
               The garment
             </h3>
-            {!preselected && (
+            {look ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs leading-relaxed text-ink/60">
+                  Trying the look &ldquo;{look.name}&rdquo; — one piece at a time. Your photo stays
+                  put between pieces, and each piece is one try-on (one credit in live mode).
+                </p>
+                {look.products.map((p, i) => {
+                  const done = lookResults.some((r) => r.product.id === p.id);
+                  const current = i === lookIndex;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => jumpToPiece(i)}
+                      aria-current={current}
+                      className={`flex w-full items-center gap-3 rounded-2xl p-2.5 text-left ring-2 transition ${
+                        current ? "bg-accent/5 ring-accent" : "bg-cream ring-ink/10 hover:ring-ink/30"
+                      }`}
+                    >
+                      <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg ring-1 ring-ink/10">
+                        <SafeImage src={p.image} alt={p.name} fill sizes="44px" className="object-cover" />
+                      </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-ink">
+                          {i + 1}. {p.name}
+                        </span>
+                        <span className="block text-xs text-ink/55">
+                          ${p.price} · {p.fit}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                          done
+                            ? "bg-emerald-500 text-white"
+                            : current
+                              ? "bg-accent text-white"
+                              : "bg-ink/10 text-ink/60"
+                        }`}
+                      >
+                        {done ? "✓ Tried" : current ? "Trying now" : "Tap to try"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : !preselected ? (
               <>
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {PRODUCTS.map((p) => (
@@ -675,7 +841,7 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
                 </div>
                 <button
                   type="button"
-                  id="own-garment"
+                  id={`${idPrefix}own-garment`}
                   onClick={() => garmentInputRef.current?.click()}
                   className="mt-3 flex w-full scroll-mt-28 items-center gap-4 rounded-2xl border-2 border-dashed border-accent/50 bg-accent/5 px-4 py-4 text-left transition hover:border-accent hover:bg-accent/10 active:scale-[0.99]"
                 >
@@ -708,7 +874,9 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
                   }}
                 />
               </>
-            )}
+              )
+              : null
+            }
             {preselected && (
               <div className="mt-3 flex items-center gap-3 rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
                 <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl">
@@ -993,6 +1161,55 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
                     )}
                   </div>
                 </div>
+                {/* Look mode: progress strip + next piece / shop the whole look */}
+                {look && (
+                  <div className="border-t border-ink/10 bg-cream p-4">
+                    <p className="text-sm font-semibold text-ink">
+                      Your look so far — {lookTried.length}/{look.products.length} pieces tried
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {lookTried.map((t) => (
+                        <div key={t.product.id} className="w-16 text-center">
+                          <div className="relative aspect-[3/4] w-16 overflow-hidden rounded-xl ring-1 ring-ink/10">
+                            <SafeImage
+                              src={t.simulatedUrl ?? t.result.resultUrl ?? t.product.image}
+                              alt={`You wearing ${t.product.name}`}
+                              fill
+                              sizes="64px"
+                              className="object-cover"
+                            />
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-[10px] font-medium leading-tight text-ink/60">
+                            {t.product.name}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                    {nextUntriedIndex !== -1 ? (
+                      <button
+                        type="button"
+                        onClick={() => jumpToPiece(nextUntriedIndex)}
+                        className="mt-4 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-accent active:scale-[0.99]"
+                      >
+                        Next piece: {look.products[nextUntriedIndex].name} →
+                      </button>
+                    ) : (
+                      <div className="mt-4 rounded-2xl bg-white p-4 text-center ring-1 ring-ink/10">
+                        <p className="text-sm font-semibold text-ink">
+                          Look complete ✓ — you tried every piece of &ldquo;{look.name}&rdquo;
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => addLook(look.products.map((p) => p.id))}
+                          className="mt-3 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white transition hover:bg-ink"
+                        >
+                          Shop the whole look — $
+                          {look.products.reduce((s, p) => s + p.price, 0)}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
             )}
             {phase !== "working" && phase !== "pending" && phase !== "timeout" && !result && (

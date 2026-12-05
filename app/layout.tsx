@@ -4,8 +4,12 @@ import Link from "next/link";
 import "./globals.css";
 import ModeBadge from "@/components/ModeBadge";
 import { CartProvider } from "@/lib/cart";
+import { WishlistProvider } from "@/lib/wishlist";
+import { CompareProvider } from "@/lib/compare";
+import { WishlistNavLink } from "@/components/WishlistButton";
 import CartDrawer from "@/components/CartDrawer";
 import { CartButton } from "@/components/CartButtons";
+import BackToTop from "@/components/BackToTop";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -58,6 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-cream font-sans text-ink">
         <CartProvider>
+        <WishlistProvider>
+        <CompareProvider>
         <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-3">
             <Link href="/" className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-ink sm:text-lg">
@@ -76,6 +82,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
                 Lookbook
               </Link>
+              <WishlistNavLink />
               <CartButton />
               <ModeBadge />
             </nav>
@@ -83,6 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
 
         <main className="flex-1">{children}</main>
+        <BackToTop />
         <CartDrawer />
 
         <footer className="border-t border-ink/10 bg-white">
@@ -115,6 +123,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       Shoppable lookbook
                     </Link>
                   </li>
+                  <li>
+                    <Link href="/wishlist" className="hover:text-accent">
+                      Your wishlist
+                    </Link>
+                  </li>
                 </ul>
               </div>
               <div>
@@ -133,6 +146,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </p>
           </div>
         </footer>
+        </CompareProvider>
+        </WishlistProvider>
         </CartProvider>
       </body>
     </html>
