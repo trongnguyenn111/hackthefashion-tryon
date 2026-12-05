@@ -6,6 +6,7 @@ import ProductCard from "@/components/ProductCard";
 import CompareBar from "@/components/CompareBar";
 import { useCompare } from "@/lib/compare";
 import { CATEGORIES, OCCASIONS, PRODUCTS, occasionsFor, type Category, type Occasion } from "@/lib/products";
+import { COLOR_FAMILIES, productInFamily } from "@/lib/colorFamilies";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "name";
 
@@ -81,6 +82,9 @@ function ShopInner() {
   const [maxPrice, setMaxPrice] = useState<string>("");
   const [brand, setBrand] = useState<string>("all");
   const [size, setSize] = useState<string>("all");
+  // Colour families (multi-select): a product matches if ANY of its real
+  // `colors` falls in ANY selected family.
+  const [colorFamilies, setColorFamilies] = useState<string[]>([]);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const { count: compareCount } = useCompare();
 
@@ -92,6 +96,7 @@ function ShopInner() {
     maxPrice !== "" ||
     brand !== "all" ||
     size !== "all" ||
+    colorFamilies.length > 0 ||
     query !== "";
   const clearFilters = () => {
     setCategory("All");
@@ -101,6 +106,7 @@ function ShopInner() {
     setMaxPrice("");
     setBrand("all");
     setSize("all");
+    setColorFamilies([]);
     setQuery("");
     setSort("featured");
     setVisibleCount(PAGE_SIZE);
@@ -118,6 +124,12 @@ function ShopInner() {
       if (maxVal !== null && !Number.isNaN(maxVal) && p.price > maxVal) return false;
       if (brand !== "all" && p.brand !== brand) return false;
       if (size !== "all" && !p.sizes.includes(size)) return false;
+      if (
+        colorFamilies.length > 0 &&
+        !COLOR_FAMILIES.some((f) => colorFamilies.includes(f.id) && productInFamily(p, f))
+      ) {
+        return false;
+      }
       if (
         query &&
         !`${p.name} ${p.blurb} ${p.category} ${p.brand}`.toLowerCase().includes(query.toLowerCase())
@@ -138,7 +150,12 @@ function ShopInner() {
       default:
         return list;
     }
-  }, [category, occasion, query, sort, priceRange, minPrice, maxPrice, brand, size]);
+  }, [category, occasion, query, sort, priceRange, minPrice, maxPrice, brand, size, colorFamilies]);
+
+  const toggleColorFamily = (id: string) => {
+    setColorFamilies((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setVisibleCount(PAGE_SIZE);
+  };
 
   const visible = filtered.slice(0, visibleCount);
   const hasMore = visible.length < filtered.length;
@@ -190,6 +207,48 @@ function ShopInner() {
             {c}
           </button>
         ))}
+      </div>
+
+      {/* Colour families — derived from each product's real `colors` */}
+      <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filter by colour">
+        <span className="text-xs font-bold uppercase tracking-wider text-ink/50">Colour:</span>
+        {COLOR_FAMILIES.map((f) => {
+          const selected = colorFamilies.includes(f.id);
+          return (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={selected}
+              aria-label={`${f.label} (${f.count})`}
+              title={`${f.label}: ${f.names.join(", ")}`}
+              data-color-family={f.id}
+              onClick={() => toggleColorFamily(f.id)}
+              className={`flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-xs font-semibold transition ${
+                selected ? "bg-ink text-white ring-2 ring-accent" : "bg-white text-ink ring-1 ring-ink/15 hover:ring-ink"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0 rounded-full ring-1 ring-ink/20"
+                style={{ background: f.swatch }}
+              />
+              {f.label}
+              <span className={selected ? "text-white/70" : "text-ink/45"}>({f.count})</span>
+            </button>
+          );
+        })}
+        {colorFamilies.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setColorFamilies([]);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            className="rounded-full px-2.5 py-1 text-xs font-semibold text-accent hover:underline"
+          >
+            Clear colours
+          </button>
+        )}
       </div>
 
       {/* Search / sort / price / size */}
@@ -322,7 +381,7 @@ function ShopInner() {
 
       {filtered.length === 0 ? (
         <p className="mt-12 rounded-3xl bg-white p-8 text-center text-ink/60 ring-1 ring-ink/10">
-          Nothing matches that search yet. Try another word, occasion or price range.
+          Nothing matches that search yet. Try another word, occasion, colour or price range.
         </p>
       ) : (
         <>
