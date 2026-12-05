@@ -46,3 +46,9 @@ body {
   background: var(--color-accent);
   color: #fff;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation: none;
+  }
+}

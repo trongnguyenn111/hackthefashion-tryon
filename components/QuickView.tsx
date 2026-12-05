@@ -89,9 +89,11 @@ export default function QuickView({
           <div className="flex flex-col p-5 sm:p-6">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{product.category}</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-ink">{product.name}</h2>
-            <p className="mt-1 text-sm text-ink/60">
-              ★ {product.rating} · {product.reviews} reviews
-            </p>
+            {product.rating !== undefined && product.reviews !== undefined && (
+              <p className="mt-1 text-sm text-ink/60">
+                ★ {product.rating} · {product.reviews} reviews
+              </p>
+            )}
             <p className="mt-2 text-2xl font-bold text-ink">
               ${product.price}
               {product.compareAt && (

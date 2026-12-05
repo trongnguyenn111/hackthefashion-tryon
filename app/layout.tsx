@@ -61,40 +61,52 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-cream font-sans text-ink">
+        <a
+          href="#main"
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-50 focus-visible:rounded-full focus-visible:bg-ink focus-visible:px-4 focus-visible:py-2 focus-visible:text-sm focus-visible:font-semibold focus-visible:text-white focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Skip to main content
+        </a>
         <CartProvider>
-        <WishlistProvider>
-        <CompareProvider>
-        <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-3">
-            <Link href="/" className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-ink sm:text-lg">
-              Velvet <span className="text-accent">&amp;</span> Thread
-              <span className="ml-2 hidden rounded-full bg-ink px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-white lg:inline-block">
-                AI Fitting Room
-              </span>
-            </Link>
-            <nav className="flex min-w-0 items-center gap-0.5 text-sm font-medium max-sm:w-full max-sm:flex-wrap max-sm:justify-start sm:gap-2">
-              <Link href="/" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                Studio
-              </Link>
-              <Link href="/shop" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                Shop
-              </Link>
-              <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                Lookbook
-              </Link>
-              <Link href="/style-finder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                Style Finder
-              </Link>
-              <WishlistNavLink />
-              <CartButton />
-              <ModeBadge />
-            </nav>
-          </div>
-        </header>
+          <WishlistProvider>
+            <CompareProvider>
+              <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-3">
+                  <Link href="/" className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-ink sm:text-lg">
+                    Velvet <span className="text-accent">&amp;</span> Thread
+                    <span className="ml-2 hidden rounded-full bg-ink px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-white lg:inline-block">
+                      AI Fitting Room
+                    </span>
+                  </Link>
+                  <nav className="flex min-w-0 items-center gap-0.5 text-sm font-medium max-sm:w-full max-sm:flex-wrap max-sm:justify-start sm:gap-2">
+                    <Link href="/" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
+                      Studio
+                    </Link>
+                    <Link href="/shop" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
+                      Shop
+                    </Link>
+                    <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
+                      Lookbook
+                    </Link>
+                    <Link href="/style-finder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
+                      Style Finder
+                    </Link>
+                    <WishlistNavLink />
+                    <CartButton />
+                    <ModeBadge />
+                  </nav>
+                </div>
+              </header>
 
-        <main className="flex-1">{children}</main>
-        <BackToTop />
-        <CartDrawer />
+              <main id="main" tabIndex={-1} className="flex-1 outline-none">
+                {children}
+              </main>
+
+              <BackToTop />
+              <CartDrawer />
+            </CompareProvider>
+          </WishlistProvider>
+        </CartProvider>
 
         <footer className="border-t border-ink/10 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -164,9 +176,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </p>
           </div>
         </footer>
-        </CompareProvider>
-        </WishlistProvider>
-        </CartProvider>
       </body>
     </html>
   );

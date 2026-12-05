@@ -28,7 +28,8 @@ export default function ComparePage() {
   }
 
   const lowestPrice = Math.min(...products.map((p) => p.price));
-  const highestRating = Math.max(...products.map((p) => p.rating));
+  const ratings = products.filter((p) => p.rating !== undefined).map((p) => p.rating!);
+  const highestRating = ratings.length > 0 ? Math.max(...ratings) : undefined;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -161,20 +162,26 @@ export default function ComparePage() {
                 Rating
               </th>
               {products.map((p) => {
-                const isTopRated = p.rating === highestRating;
+                const isTopRated = p.rating !== undefined && p.rating === highestRating;
                 return (
                   <td
                     key={p.id}
                     className={`p-4 ${isTopRated ? "bg-amber-50/60" : ""}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-ink">
-                        ★ {p.rating} <span className="text-ink/60">({p.reviews})</span>
-                      </span>
-                      {isTopRated && (
-                        <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">
-                          Top rated
-                        </span>
+                      {p.rating !== undefined && p.reviews !== undefined ? (
+                        <>
+                          <span className="font-medium text-ink">
+                            ★ {p.rating} <span className="text-ink/60">({p.reviews})</span>
+                          </span>
+                          {isTopRated && (
+                            <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">
+                              Top rated
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-ink/45">—</span>
                       )}
                     </div>
                   </td>

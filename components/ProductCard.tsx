@@ -55,7 +55,9 @@ export default function ProductCard({ product }: { product: Product }) {
         </div>
         <p className="mt-1 line-clamp-2 text-sm text-ink/60">{product.blurb}</p>
         <p className="mt-2 text-xs text-ink/50">
-          ★ {product.rating} ({product.reviews} reviews) · {product.fit}
+          {product.rating !== undefined && product.reviews !== undefined
+            ? `★ ${product.rating} (${product.reviews} reviews)`
+            : "—"} · {product.fit}
         </p>
         <div className="mt-2 flex items-center gap-1.5" aria-label={`Colours: ${product.colors.join(", ")}`}>
           {product.colors.map((c) => (
