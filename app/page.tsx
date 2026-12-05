@@ -295,6 +295,41 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Style Finder teaser */}
+      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6" aria-labelledby="style-finder-teaser">
+        <div className="rounded-[2rem] bg-white p-8 ring-1 ring-ink/10 sm:p-10">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">New · Style Finder</p>
+          <h2
+            id="style-finder-teaser"
+            className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+          >
+            What should I wear?
+          </h2>
+          <p className="mt-2 max-w-2xl leading-relaxed text-ink/65">
+            Pick an occasion and the weather you&apos;re dressing for — Cold, Mild or Warm, your pick, not a
+            forecast. We match {LOOKS.length} styled looks and {PRODUCTS.length} pieces by their real category
+            and fabric, ready to try on.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {OCCASIONS.map((o) => (
+              <Link
+                key={o.id}
+                href={`/style-finder?occasion=${encodeURIComponent(o.id)}`}
+                className="rounded-full bg-cream px-4 py-2 text-sm font-semibold text-ink ring-1 ring-ink/15 transition hover:ring-accent"
+              >
+                {o.label}
+              </Link>
+            ))}
+          </div>
+          <Link
+            href="/style-finder"
+            className="mt-6 inline-block rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
+          >
+            Open the Style Finder →
+          </Link>
+        </div>
+      </section>
+
       <RecentlyViewed />
 
       {/* Lookbook teaser */}

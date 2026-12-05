@@ -142,7 +142,8 @@ export default function LookbookPage() {
           {filteredLooks.map((look, i) => (
             <article
             key={look.id}
-            className="group animate-fade-up overflow-hidden rounded-[2rem] bg-white ring-1 ring-ink/10 transition hover:shadow-[0_24px_60px_-30px_rgba(28,25,23,0.45)]"
+            id={look.id}
+            className="group animate-fade-up scroll-mt-24 overflow-hidden rounded-[2rem] bg-white ring-1 ring-ink/10 transition hover:shadow-[0_24px_60px_-30px_rgba(28,25,23,0.45)]"
             style={{ animationDelay: `${i * 90}ms` }}
           >
             <div className="grid lg:grid-cols-2">
