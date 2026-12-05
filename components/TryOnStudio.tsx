@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
+import BeforeAfter from "@/components/BeforeAfter";
 import { PRODUCTS, SAMPLE_PEOPLE, type Product } from "@/lib/products";
 import { useCart } from "@/lib/cart";
 
@@ -215,7 +216,7 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
   const [mode, setMode] = useState<"live" | "mock" | null>(null);
   const [simulatedUrl, setSimulatedUrl] = useState<string | null>(null);
   const [simulatedFailed, setSimulatedFailed] = useState(false);
-  const [simView, setSimView] = useState<"simulated" | "original">("simulated");
+  const [shareState, setShareState] = useState<"idle" | "shared" | "copied" | "unsupported">("idle");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -323,7 +324,7 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
     let cancelled = false;
     setSimulatedUrl(null);
     setSimulatedFailed(false);
-    setSimView("simulated");
+    setShareState("idle");
     buildSimulatedPreview(result.resultUrl, garmentSrc, garment?.category)
       .then((url) => {
         if (!cancelled && url) setSimulatedUrl(url);
@@ -407,6 +408,7 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
     setResult(null);
     setSimulatedUrl(null);
     setSimulatedFailed(false);
+    setShareState("idle");
     setPendingId(null);
 
     try {
@@ -488,6 +490,45 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
     }
   }
 
+  /** Share the try-on result: native share sheet when available (image file
+   *  for the mock composite, link for live results), clipboard fallback. */
+  async function shareResult() {
+    if (!result?.resultUrl) return;
+    const shareUrl =
+      result.mode === "mock" ? (simulatedUrl ?? result.resultUrl) : result.resultUrl;
+    const title = result.title ?? "My AI try-on";
+    const text = `I tried on ${title} with the Velvet & Thread AI fitting room`;
+    try {
+      if (typeof navigator !== "undefined" && "share" in navigator) {
+        if (shareUrl.startsWith("data:")) {
+          const blob = await (await fetch(shareUrl)).blob();
+          const file = new File([blob], "try-on.jpg", { type: "image/jpeg" });
+          if (navigator.canShare?.({ files: [file] })) {
+            await navigator.share({ files: [file], title, text });
+            setShareState("shared");
+            return;
+          }
+        } else {
+          await navigator.share({ title, text, url: shareUrl });
+          setShareState("shared");
+          return;
+        }
+      }
+      throw new Error("no-share");
+    } catch (e) {
+      // User dismissed the share sheet: do nothing. Any other failure:
+      // fall back to copying the link.
+      if (e instanceof Error && e.name === "AbortError") return;
+      try {
+        const link = shareUrl.startsWith("http") ? shareUrl : window.location.href;
+        await navigator.clipboard.writeText(link);
+        setShareState("copied");
+      } catch {
+        setShareState("unsupported");
+      }
+    }
+  }
+
   function resetAll() {
     setPersonFile(null);
     setPersonPreview(null);
@@ -499,6 +540,7 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
     setError(null);
     setSimulatedUrl(null);
     setSimulatedFailed(false);
+    setShareState("idle");
     setPendingId(null);
     setPollNote(null);
     setElapsedSec(0);
@@ -633,10 +675,27 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
                 </div>
                 <button
                   type="button"
+                  id="own-garment"
                   onClick={() => garmentInputRef.current?.click()}
-                  className="mt-2 text-sm font-medium text-accent underline-offset-2 hover:underline"
+                  className="mt-3 flex w-full scroll-mt-28 items-center gap-4 rounded-2xl border-2 border-dashed border-accent/50 bg-accent/5 px-4 py-4 text-left transition hover:border-accent hover:bg-accent/10 active:scale-[0.99]"
                 >
-                  …or upload a garment photo of your own
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 16V4" />
+                      <path d="m6 10 6-6 6 6" />
+                      <path d="M4 20h16" />
+                    </svg>
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">Or try your own garment</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
+                      Upload a photo of anything you own — a jacket, a dress, a vintage find. It
+                      doesn&apos;t have to be in our shop.
+                    </span>
+                    <span className="mt-1 block text-xs font-medium text-accent">
+                      Upload a garment photo · JPEG or PNG, up to 4 MB
+                    </span>
+                  </span>
                 </button>
                 <input
                   ref={garmentInputRef}
@@ -697,7 +756,7 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
               type="button"
               onClick={runTryOn}
               disabled={busy}
-              className="mt-4 w-full rounded-full bg-ink px-6 py-4 text-base font-semibold text-white transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 w-full rounded-full bg-ink px-6 py-4 text-base font-semibold text-white transition hover:bg-accent active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {phase === "working"
                 ? "Trying it on…"
@@ -813,39 +872,20 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
                   <div>
                     {simulatedUrl ? (
                       <>
-                        <div className="flex gap-2 p-3">
-                          <button
-                            type="button"
-                            onClick={() => setSimView("simulated")}
-                            aria-pressed={simView === "simulated"}
-                            className={`flex-1 rounded-full px-3 py-2 text-xs font-semibold ${simView === "simulated" ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-ink/20"}`}
-                          >
-                            Simulated preview
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSimView("original")}
-                            aria-pressed={simView === "original"}
-                            className={`flex-1 rounded-full px-3 py-2 text-xs font-semibold ${simView === "original" ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-ink/20"}`}
-                          >
-                            Original photo
-                          </button>
-                        </div>
-                        <div className="relative aspect-[3/4] w-full">
-                          <SafeImage
-                            src={simView === "simulated" ? simulatedUrl : result.resultUrl}
-                            alt={simView === "simulated" ? `Simulated preview of you wearing ${result.title ?? "the garment"} (not a real AI try-on)` : "Your original photo"}
-                            fill
-                            sizes="(max-width: 1024px) 100vw, 50vw"
-                            className="object-contain bg-cream"
-                          />
-                          <span className="absolute left-3 top-3 rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950">
-                            SIMULATED PREVIEW — NOT AI
-                          </span>
-                        </div>
+                        <BeforeAfter
+                          beforeSrc={result.resultUrl}
+                          afterSrc={simulatedUrl}
+                          beforeLabel="Your photo"
+                          afterLabel="Simulated preview"
+                          beforeAlt="Your original photo"
+                          afterAlt={`Simulated preview of you wearing ${result.title ?? "the garment"} (not a real AI try-on)`}
+                          badge={{ text: "SIMULATED PREVIEW — NOT AI", className: "bg-amber-400 text-amber-950" }}
+                        />
                         <p className="px-4 pt-3 text-xs leading-relaxed text-amber-900">
-                          Illustration only: the garment photo is placed over your photo to show the idea.
-                          The real AI try-on (with the Clothsy key) blends the garment onto you properly.
+                          Drag the handle to compare — left is your photo, right is the simulated
+                          preview. Illustration only: the garment photo is placed over your photo to
+                          show the idea. The real AI try-on (with the Clothsy key) blends the
+                          garment onto you properly.
                         </p>
                       </>
                     ) : simulatedFailed ? (
@@ -893,17 +933,19 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
                     )}
                   </div>
                 ) : (
-                  <div className="relative aspect-[3/4] w-full flex-1">
-                    <SafeImage
-                      src={result.resultUrl}
-                      alt={`You wearing ${result.title ?? "the garment"}`}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      className="object-contain bg-cream"
+                  <div>
+                    <BeforeAfter
+                      beforeSrc={personPreview ?? result.resultUrl}
+                      afterSrc={result.resultUrl}
+                      beforeLabel="Your photo"
+                      afterLabel="AI try-on"
+                      beforeAlt="Your original photo"
+                      afterAlt={`You wearing ${result.title ?? "the garment"}`}
+                      badge={{ text: "AI-GENERATED TRY-ON", className: "bg-emerald-500 text-white" }}
                     />
-                    <span className="absolute left-3 top-3 rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-white">
-                      AI-GENERATED TRY-ON
-                    </span>
+                    <p className="px-4 pt-3 text-xs leading-relaxed text-ink/60">
+                      Drag the handle to compare your photo with the AI try-on.
+                    </p>
                   </div>
                 )}
                 <div className="border-t border-ink/10 bg-white p-4">
@@ -911,14 +953,27 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
                   <p className="mt-0.5 text-xs text-ink/60">{result.message}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <a
-                      href={simulatedUrl && result.mode === "mock" && simView === "simulated" ? simulatedUrl : result.resultUrl}
+                      href={result.mode === "mock" ? (simulatedUrl ?? result.resultUrl) : result.resultUrl}
                       download="try-on.jpg"
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white hover:bg-accent"
+                      className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
                     >
                       Download image
                     </a>
+                    <button
+                      type="button"
+                      onClick={shareResult}
+                      className="rounded-full px-4 py-2 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink active:scale-[0.98]"
+                    >
+                      {shareState === "shared"
+                        ? "Shared ✓"
+                        : shareState === "copied"
+                          ? "Link copied ✓"
+                          : shareState === "unsupported"
+                            ? "Sharing unavailable"
+                            : "Share result"}
+                    </button>
                     {garment && (
                       <>
                         <a
@@ -941,16 +996,28 @@ export default function TryOnStudio({ preselected }: { preselected?: Product }) 
               </>
             )}
             {phase !== "working" && phase !== "pending" && phase !== "timeout" && !result && (
-              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-ink/30" aria-hidden="true">
-                  <rect x="7" y="3" width="10" height="18" rx="5" />
-                  <path d="M12 3v18" />
-                  <path d="M9 21h6" />
-                </svg>
-                <p className="max-w-xs text-sm text-ink/60">
-                  Your try-on will appear here. Upload a photo, pick a garment, and see yourself wearing
-                  it before you buy.
-                </p>
+              <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-ink/5 text-ink/40 ring-1 ring-ink/10">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 8.5a2.5 2.5 0 1 1 2.5-2.5" />
+                    <path d="M12 8.5V10" />
+                    <path d="M12 10 4.2 16.8A1.6 1.6 0 0 0 5.4 19.5h13.2a1.6 1.6 0 0 0 1.2-2.7L12 10Z" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="font-display text-xl font-semibold text-ink">Your try-on will appear here</p>
+                  <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-ink/60">
+                    Upload a photo, pick a garment — or upload one of your own — and see yourself
+                    wearing it before you buy.
+                  </p>
+                </div>
+                <ol className="flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-ink/70">
+                  <li className="rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">1 · Your photo</li>
+                  <li aria-hidden="true" className="text-ink/35">→</li>
+                  <li className="rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">2 · A garment</li>
+                  <li aria-hidden="true" className="text-ink/35">→</li>
+                  <li className="rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">3 · See it on you</li>
+                </ol>
               </div>
             )}
           </div>
