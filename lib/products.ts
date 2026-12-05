@@ -29,6 +29,10 @@ export interface Product {
   rating?: number;
   reviews?: number;
   badge?: string;
+  /** Real store listing this price comes from (only set where the price is
+   *  anchored to one exact listing — e.g. the two Shopee-anchored heritage
+   *  pieces). Rendered on the product page as "See the real listing". */
+  shopUrl?: string;
 }
 
 export const PRODUCTS: Product[] = [
@@ -168,8 +172,17 @@ export const PRODUCTS: Product[] = [
     id: "ao-dai-vietnam",
     name: "Áo Dài Việt Nam",
     brand: "Velvet & Thread",
-    price: 19,
-    compareAt: 29,
+    // Price anchored live 2026-12-06 to ONE Shopee listing (opened, JSON-LD):
+    // "Áo dài trắng truyền thống 4 tà may sẵn vải lụa cao cấp 2 lớp dày dặn
+    // giá rẻ đẹp" — 112.000₫ (sale) / 140.000₫ (gốc), -20%, 4.85★ (34 ratings).
+    // 112.000 / 25.000 = $4.48; 140.000 / 25.000 = $5.60.
+    // (Round-14 $19/$29 was still above this listing's whole range — user
+    // asked for the real market price, so the listing's own "from" price is
+    // used. The listing is a white áo dài; the catalogue photo is a generic
+    // purple áo dài image, kept from the audit.)
+    price: 4.48,
+    compareAt: 5.6,
+    shopUrl: "https://shopee.vn/product/337678144/14601017019",
     category: "Dresses",
     image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/%C3%81o_D%C3%A0i_2014.jpg/960px-%C3%81o_D%C3%A0i_2014.jpg",
     blurb: "Traditional Vietnamese áo dài, a silk-blend tunic worn with trousers. A piece of Vietnamese heritage.",
@@ -300,8 +313,14 @@ export const PRODUCTS: Product[] = [
     id: "non-la-vietnam",
     name: "Nón Lá Việt Nam",
     brand: "Velvet & Thread",
-    price: 6,
-    compareAt: 9,
+    // Price anchored live 2026-12-06 to ONE Shopee listing (opened, JSON-LD):
+    // "Nón lá trắng, Nón Huế giá rẻ, dày dặn, 16 vành, 40 cm, đi mưa, biểu
+    // diễn văn nghệ, giá xưởng" — 75.330₫ single price, 5.00★ (34 ratings).
+    // 75.330 / 25.000 = $3.01. No compareAt: the listing shows no original
+    // (strikethrough) price. (Round-14 $6/$9 was still ~2x this listing —
+    // user asked for the real market price.)
+    price: 3.01,
+    shopUrl: "https://shopee.vn/product/1106204374/24258964356",
     category: "Accessories",
     image: "https://down-vn.img.susercontent.com/file/463a62ee0bee02c000a5a46f2c56abd1@resize_w2048_nl",
     blurb: "Traditional Vietnamese palm leaf hat. A symbol of Vietnamese heritage.",
@@ -644,11 +663,11 @@ export function topRated(n = 4): Product[] {
     .slice(0, n);
 }
 
-export const TRENDING: { id: string; likes: string }[] = [
-  { id: "omoone-leopard-faux-fur-coat", likes: "1.1K" },
-  { id: "yimoon-faux-fur-lapel-jacket", likes: "450+" },
-  { id: "madden-nyc-faux-fur-jacket", likes: "150+" },
-  { id: "jones-emerald-velvet-maxi-dress", likes: "17+" },
+export const TRENDING: { id: string; reviews: string }[] = [
+  { id: "omoone-leopard-faux-fur-coat", reviews: "1.1K" },
+  { id: "yimoon-faux-fur-lapel-jacket", reviews: "450+" },
+  { id: "madden-nyc-faux-fur-jacket", reviews: "150+" },
+  { id: "jones-emerald-velvet-maxi-dress", reviews: "17+" },
 ];
 
 /* ------------------------------------------------------------------ */

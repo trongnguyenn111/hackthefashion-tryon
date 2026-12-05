@@ -151,6 +151,18 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
               </span>
             )}
           </p>
+          {product.shopUrl && (
+            <p className="mt-2 text-sm">
+              <a
+                href={product.shopUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-accent hover:underline"
+              >
+                See the real Shopee listing this price comes from ↗
+              </a>
+            </p>
+          )}
           <p className="mt-4 leading-relaxed text-ink/70">{product.blurb}</p>
 
           <div className="mt-5 space-y-2 text-sm text-ink/70">

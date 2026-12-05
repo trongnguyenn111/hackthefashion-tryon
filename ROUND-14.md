@@ -247,6 +247,62 @@ Intermediate runs (all root-caused, none hidden):
   (23-item expectations), `probe-r14.mjs`, `probe-r14-ui.mjs`,
   `matrix-r14.mjs` (Style Finder matrix calculator).
 
+## Addendum — Shopee market prices (2026-12-06, local, NOT pushed)
+
+User's order: the round-14 prices (Nón Lá $6/$9, Áo Dài $19/$29) were STILL
+too expensive — use real Shopee market prices, anchored to one exact listing
+each. Both listings were opened live and read from their JSON-LD offers
+(crawled 2026-12-05 18:26 UTC). Exchange rate used: **25.000₫/USD** (stated
+on every price below).
+
+| Item | Old (r14) | New | Anchor listing (Shopee, opened live) |
+|---|---|---|---|
+| Nón Lá Việt Nam | $6 / $9 | **$3.01, no compareAt** | "Nón lá trắng, Nón Huế giá rẻ, dày dặn, 16 vành, 40 cm…" — **75.330₫** single price, 5.00★ (34 ratings). 75.330/25.000 = $3.01. No compareAt: the listing shows no original price. https://shopee.vn/product/1106204374/24258964356 |
+| Áo Dài Việt Nam | $19 / $29 | **$4.48 / $5.60** | "Áo dài trắng truyền thống 4 tà may sẵn vải lụa cao cấp 2 lớp…" — **112.000₫** sale / **140.000₫** gốc (-20%), 4.85★ (34 ratings). 112.000/25.000 = $4.48; 140.000/25.000 = $5.60. The listing's price is a variant range (112.000–256.000₫); the displayed "from" price is used. https://shopee.vn/product/337678144/14601017019 |
+
+Why the r14 proposals were still high: the audit anchored Nón Lá to the same
+75.330₫ listing but proposed $6 (≈156.000₫, ~2× the listing); Áo Dài's $19
+(≈475.000₫) sat above the anchor listing's whole range (112.000–256.000₫).
+The user was right both times — the fix takes each listing's own price.
+
+### Code changes (this addendum only)
+
+- `lib/products.ts`: `ao-dai-vietnam` price 19→4.48, compareAt 29→5.6;
+  `non-la-vietnam` price 6→3.01, compareAt removed. New optional field
+  `Product.shopUrl` holds the anchor listing URL for both items (with a
+  comment per item recording the VND price, rate and listing name).
+  `TRENDING` field `likes` renamed `reviews` (data unchanged).
+- `app/product/[id]/page.tsx`: when `shopUrl` exists, shows "See the real
+  Shopee listing this price comes from ↗" under the price (external link,
+  only on these two pages today).
+- `app/page.tsx`: trending badge now reads "Trending on TikTok · {n}
+  reviews" (the numbers were always the verified review counts — the old
+  "likes" label was a stretch, see caveats above; fixed, not just noted).
+- Everything else that shows these prices (FAQ heritage answer, lookbook
+  "Sài Gòn Heritage" total now **$7.49** = 4.48+3.01, shop, compare, cart,
+  product JSON-LD `offers.price`, OG meta title) reads `PRODUCTS`
+  dynamically — no other file needed a price edit.
+- Try-on/mock/live logic, Clothsy integration and key: **untouched**.
+
+### Verification (all on `next start -p 3109`)
+
+- `npx tsc --noEmit`: **0 errors.** `npx eslint .`: **0 errors.**
+  `npm run build`: **0 errors, 55 routes.**
+- Focused probe `~/workspace/pwtest/probe-r14a-prices.mjs` (no try-on calls,
+  keeps the mock budget intact): **16/16 PASS** (exact price paragraphs,
+  JSON-LD prices, Shopee links, trending "reviews" badges, FAQ new prices,
+  shop prices, heritage look total $7.49). Two probe fixes were probe bugs,
+  not app bugs: FAQ answers sit in closed `<details>` (innerText hides
+  them — switched to textContent) and the shop loads 12 products first
+  (click "Load more" before checking $3.01).
+- `verify-round.mjs` (desktop 1280×800 + mobile 390×844): **393 PASS,
+  0 FAIL** (run 2, clean server; 385 r14 checks + 8 new r14a checks).
+  Run 1: 389 PASS, 4 FAIL — all 4 were a script-order bug I introduced
+  (my r14a block navigated to the áo dài page, then the r8 non-la
+  "no size recommender / no size chart" checks ran against the áo dài
+  page, which correctly HAS a recommender). Fixed by navigating back to
+  the non-la page; the app was correct. No app code changed between runs.
+
 ## Not done / needs the parent
 
 - **17 dropped catalogue items** need a real browser to open store pages
