@@ -669,13 +669,21 @@ export const LOOKS: Look[] = [
     id: "satin-midi-knit",
     name: "Satin Midi & Knit",
     description: "Cream satin midi skirt with chunky knit sweater and knee-high leather boots.",
-    // Round 16: Pexels https://www.pexels.com/photo/a-woman-in-a-white-skirt-and-black-shirt-28214403/
-    // — woman in a WHITE satin long skirt (clear satin sheen) with a black
-    // top and silver flats, full-body indoors. The skirt's colour and satin
-    // now match the catalogue cream skirt. CAVEAT: the skirt in the photo
-    // reads long rather than midi, and no knit sweater or boots are in
-    // frame — the description still lists the look's products.
-    image: px("28214403"),
+    // Round 17: Pexels https://www.pexels.com/photo/26831927/
+    // — woman in a CREAM/white ribbed knit sweater with a satin skirt
+    // (clear satin sheen) on a staircase, by Esra Saltürk. The KNIT —
+    // half the look's name — is finally in frame, and it matches the
+    // catalogue cream knit. CAVEAT (trade-off, recorded honestly): the
+    // skirt in this photo is GREEN/teal satin, not the catalogue cream
+    // — the round-16 photo (28214403) had the skirt colour right but
+    // showed no knit at all (black top + silver flats). No boots are
+    // in frame here either; the skirt reads midi-to-long behind the
+    // railing. No white/cream-satin + knit photo was found among the
+    // viewed candidates (28214402 is the same shoot as 28214403;
+    // 20337359 is a satin pyjama set, not a skirt; 7760231 is a
+    // faceless close-up). The description still lists the look's
+    // products.
+    image: px("26831927"),
     productIds: ["btfbm-satin-midi-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
   {

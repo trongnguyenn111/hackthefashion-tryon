@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: "/api/",
     },
-    sitemap: "https://hackthefashion-tryon-nguyenvanhat.vercel.app/sitemap.xml",
+    sitemap: "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app/sitemap.xml",
   };
 }

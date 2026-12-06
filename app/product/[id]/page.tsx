@@ -12,7 +12,7 @@ import DeliveryEstimate from "@/components/DeliveryEstimate";
 import { colorHex, getProduct, PRODUCTS } from "@/lib/products";
 import { formatPrice } from "@/lib/formatPrice";
 
-const BASE = "https://hackthefashion-tryon-nguyenvanhat.vercel.app";
+const BASE = "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app";
 
 export async function generateStaticParams() {
   return PRODUCTS.map((p) => ({ id: p.id }));
