@@ -105,7 +105,8 @@ export default function ProductReviews({ product }: { product: Product }) {
     <section aria-label="Reviews and fit feedback" className="mt-14">
       <h2 className="text-xl font-bold tracking-tight text-ink">What shoppers say</h2>
       <p className="mt-1 text-sm text-ink/55">
-        Sample reviews from our demo catalogue · {product.reviews} reviews · ★ {product.rating}
+        Sample reviews from our demo catalogue · {product.reviews}{" "}
+        {product.reviews === 1 ? "review" : "reviews"} · ★ {product.rating}
       </p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
@@ -115,7 +116,9 @@ export default function ProductReviews({ product }: { product: Product }) {
             <p className="text-sm font-semibold text-ink">
               Rating breakdown — <span className="text-accent">★ {product.rating}</span> out of 5
             </p>
-            <span className="text-xs text-ink/50">{product.reviews} total ratings</span>
+            <span className="text-xs text-ink/50">
+              {product.reviews} total {product.reviews === 1 ? "rating" : "ratings"}
+            </span>
           </div>
           <div className="mt-4 space-y-2.5">
             {stars.map((b) => (

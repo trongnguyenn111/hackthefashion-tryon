@@ -164,7 +164,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
                     className="object-cover transition duration-500 group-hover:scale-105"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-black/55 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
-                    {products.length} pieces
+                    {products.length} {products.length === 1 ? "piece" : "pieces"}
                   </span>
                 </div>
 

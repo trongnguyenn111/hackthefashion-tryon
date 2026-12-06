@@ -129,7 +129,8 @@ export default function StyleFinder() {
       ) : (
         <div className="mt-8" aria-live="polite">
           <p className="text-sm text-ink/60">
-            {result.looks.length} {result.looks.length === 1 ? "look" : "looks"} + {result.items.length} pieces for{" "}
+            {result.looks.length} {result.looks.length === 1 ? "look" : "looks"} + {result.items.length}{" "}
+            {result.items.length === 1 ? "piece" : "pieces"} for{" "}
             <strong className="text-ink">{occasion}</strong> · <strong className="text-ink">{weather}</strong>{" "}
             (your pick — not a live forecast). Matched from each piece&apos;s real category and fabric.
           </p>

@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[id]">): 
   const product = getProduct(id);
   if (!product) return {};
   const title = `${product.name} — ${formatPrice(product.price)} · Velvet & Thread`;
-  const ratingPart = product.rating !== undefined ? ` ★ ${product.rating} (${product.reviews} reviews)` : "";
+  const ratingPart = product.rating !== undefined ? ` ★ ${product.rating} (${product.reviews} ${product.reviews === 1 ? "review" : "reviews"})` : "";
   const description = `${product.blurb} Try it on with AI before you buy.${ratingPart}`;
   return {
     title,
@@ -141,7 +141,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{product.name}</h1>
           {product.rating !== undefined && product.reviews !== undefined && (
             <p className="mt-2 text-sm text-ink/60">
-              ★ {product.rating} · {product.reviews} reviews
+              ★ {product.rating} · {product.reviews} {product.reviews === 1 ? "review" : "reviews"}
             </p>
           )}
           <p className="mt-3 text-2xl font-bold text-ink">

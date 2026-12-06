@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 const aoDai = getProduct("ao-dai-vietnam");
 const nonLa = getProduct("non-la-vietnam");
-const heritageLook = LOOKS.find((l) => l.id === "saigon-heritage");
+const heritageLook = LOOKS.find((l) => l.id === "vietnamese-heritage");
 
 function priceLine(p: typeof aoDai): string {
   if (!p) return "";
@@ -71,7 +71,7 @@ const FAQS: Faq[] = [
     id: "non-la-ao-dai",
     q: "What are the Nón Lá and the Áo Dài?",
     a: `They are the two Vietnamese heritage pieces in our catalogue. The ${aoDai?.name ?? "Áo Dài"} is Vietnam's national dress — a long tunic with a mandarin collar and side slits, worn over flowing trousers (${aoDai?.fabric.toLowerCase() ?? ""}); ${priceLine(aoDai)} in our demo catalogue. The ${nonLa?.name ?? "Nón Lá"} is the conical hat, hand-woven from palm leaves over a bamboo frame; ${priceLine(nonLa)}, one size. They are styled together in the "${heritageLook?.name ?? "Sài Gòn Heritage"}" look in the lookbook.`,
-    link: { href: "/lookbook#saigon-heritage", label: "See the heritage look" },
+    link: { href: "/lookbook#vietnamese-heritage", label: "See the heritage look" },
   },
   {
     id: "hackthefashion",

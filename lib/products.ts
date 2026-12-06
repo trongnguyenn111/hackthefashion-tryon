@@ -657,22 +657,25 @@ export const LOOKS: Look[] = [
     id: "sherpa-denim-weekend",
     name: "Sherpa & Denim Weekend",
     description: "Sherpa fleece vest over bootcut jeans with embroidered cowboy boots.",
-    // Round 15: KEEPS the old Unsplash image (photo-1519235106638) — woman in a brown
-    // leather jacket + white tank + blue jeans, street style: denim weekend casual.
-    // The jacket is leather, not sherpa, but it is the closest of the old images and
-    // it is now used by this look ONLY (no longer shared with the sequin looks).
-    image: u("photo-1519235106638-30cc49b5dbc5"),
+    // Round 16: Pexels https://www.pexels.com/photo/6895759/
+    // — woman in a LIGHT GREY fuzzy sherpa fleece vest (full zip, patch
+    // pockets) over a black top, outdoors in winter; the vest reads as
+    // sherpa fleece, not leather, and matches the LOMON vest's Light Grey
+    // colour. Viewed directly by the coordinator before choosing.
+    image: px("6895759"),
     productIds: ["lomon-sherpa-fleece-vest", "amazon-essentials-bootcut-jeans", "dreampairs-cowboy-boots"],
   },
   {
     id: "satin-midi-knit",
     name: "Satin Midi & Knit",
     description: "Cream satin midi skirt with chunky knit sweater and knee-high leather boots.",
-    // Round 15: Pexels https://www.pexels.com/photo/model-in-a-white-wool-sweater-and-a-satin-black-slit-skirt-sitting-in-front-of-a-church-19169478/
-    // — woman in a white wool sweater with a black satin slit midi skirt and boots, seated
-    // by a stone church wall. CAVEAT: the skirt in the photo is BLACK satin while the
-    // catalogue skirt is cream — knit + satin midi + boots composition matches, colour does not.
-    image: px("19169478"),
+    // Round 16: Pexels https://www.pexels.com/photo/a-woman-in-a-white-skirt-and-black-shirt-28214403/
+    // — woman in a WHITE satin long skirt (clear satin sheen) with a black
+    // top and silver flats, full-body indoors. The skirt's colour and satin
+    // now match the catalogue cream skirt. CAVEAT: the skirt in the photo
+    // reads long rather than midi, and no knit sweater or boots are in
+    // frame — the description still lists the look's products.
+    image: px("28214403"),
     productIds: ["btfbm-satin-midi-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
   {
@@ -689,11 +692,14 @@ export const LOOKS: Look[] = [
     id: "suede-mini-knit",
     name: "Suede Mini & Knit",
     description: "Burnt orange suede mini skirt with cream chunky knit sweater and knee-high leather boots.",
-    // Round 15: Pexels https://www.pexels.com/photo/fashionable-woman-in-black-and-brown-outfit-walking-32498771/
-    // — woman in a black knit top with a brown mini skirt and knee-high black boots.
-    // CAVEAT: the skirt reads as smooth leather, not suede — brown mini + knit + boots
-    // composition matches, material does not.
-    image: px("32498771"),
+    // Round 16: Pexels https://www.pexels.com/photo/woman-in-v-neckline-sweatshirt-and-skirt-21367282/
+    // — studio shot of a rust/burnt-orange SUEDE mini skirt with a lace-up
+    // side and a white V-neck top; the skirt is visibly matte suede (soft
+    // nap, no leather shine) and its colour matches the catalogue's Burnt
+    // Orange. Pexels itself captions the photo "suede skirt". CAVEAT: the
+    // top in frame is a white V-neck, not the cream knit, and no boots are
+    // visible — the description still lists the look's products.
+    image: px("21367282"),
     productIds: ["kate-kasin-suede-mini-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
 ];
