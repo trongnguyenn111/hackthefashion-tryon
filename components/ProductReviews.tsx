@@ -81,10 +81,12 @@ function HelpfulButton({
 }
 
 /**
- * Reviews + rating breakdown + fit consensus (demo catalogue data).
- * The fit bar is the 5-point consensus used by top fashion stores in 2026,
- * centred on this product's own fit label; the written reviews are sample
- * reviews generated from the product's own attributes.
+ * Reviews + rating breakdown + fit consensus.
+ * Honest split (round 18): the star rating and review count are REAL —
+ * verified from the product's own retail listing (this section only renders
+ * when `rating` + `reviews` exist). The written reviews are SAMPLES
+ * generated from the product's own attributes, and the distribution + fit
+ * bars are illustrations derived from that real rating and the fit label.
  */
 export default function ProductReviews({ product }: { product: Product }) {
   const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
@@ -105,7 +107,9 @@ export default function ProductReviews({ product }: { product: Product }) {
     <section aria-label="Reviews and fit feedback" className="mt-14">
       <h2 className="text-xl font-bold tracking-tight text-ink">What shoppers say</h2>
       <p className="mt-1 text-sm text-ink/55">
-        Sample reviews from our demo catalogue · {product.reviews} reviews · ★ {product.rating}
+        ★ {product.rating} · {product.reviews}{" "}
+        {product.reviews === 1 ? "real rating" : "real ratings"} · the written reviews below are
+        samples
       </p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
@@ -115,7 +119,9 @@ export default function ProductReviews({ product }: { product: Product }) {
             <p className="text-sm font-semibold text-ink">
               Rating breakdown — <span className="text-accent">★ {product.rating}</span> out of 5
             </p>
-            <span className="text-xs text-ink/50">{product.reviews} total ratings</span>
+            <span className="text-xs text-ink/50">
+              {product.reviews} total {product.reviews === 1 ? "rating" : "ratings"}
+            </span>
           </div>
           <div className="mt-4 space-y-2.5">
             {stars.map((b) => (
@@ -134,7 +140,7 @@ export default function ProductReviews({ product }: { product: Product }) {
             ))}
           </div>
           <p className="mt-3 text-xs text-ink/50">
-            Deterministic distribution from this demo item&apos;s rating and review count.
+            Illustrative breakdown derived from the real rating and count above.
           </p>
         </div>
 

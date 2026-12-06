@@ -39,7 +39,7 @@ const SOCIAL_IMAGE = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://hackthefashion-tryon-nguyenvanhat.vercel.app"),
+  metadataBase: new URL("https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app"),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   openGraph: {

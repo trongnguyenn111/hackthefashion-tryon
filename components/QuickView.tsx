@@ -92,7 +92,7 @@ export default function QuickView({
             <h2 className="mt-1 text-xl font-bold tracking-tight text-ink">{product.name}</h2>
             {product.rating !== undefined && product.reviews !== undefined && (
               <p className="mt-1 text-sm text-ink/60">
-                ★ {product.rating} · {product.reviews} reviews
+                ★ {product.rating} · {product.reviews} {product.reviews === 1 ? "review" : "reviews"}
               </p>
             )}
             <p className="mt-2 text-2xl font-bold text-ink">

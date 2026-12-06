@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 const aoDai = getProduct("ao-dai-vietnam");
 const nonLa = getProduct("non-la-vietnam");
-const heritageLook = LOOKS.find((l) => l.id === "saigon-heritage");
+const heritageLook = LOOKS.find((l) => l.id === "vietnamese-heritage");
 
 function priceLine(p: typeof aoDai): string {
   if (!p) return "";
@@ -60,7 +60,7 @@ const FAQS: Faq[] = [
   {
     id: "can-i-buy",
     q: "Can I actually buy something here?",
-    a: "No. Velvet & Thread is a demo store. The cart and checkout work so you can test the flow, but checkout only asks for a name and email — never a card — and returns a demo order number. No payment is taken and nothing is shipped. Prices are demo prices in USD, not real listings.",
+    a: "No. Velvet & Thread is a demo store. The cart and checkout work so you can test the flow, but checkout only asks for a name and email — never a card — and returns a demo order number. No payment is taken and nothing is shipped. Prices in USD are checked against real retail pages (the product's own listing where one is linked on the product page, otherwise a market reference for the same kind of item) and converted where the page is in another currency — not invented numbers — but nothing here is actually for sale.",
   },
   {
     id: "delivery-returns",
@@ -71,7 +71,7 @@ const FAQS: Faq[] = [
     id: "non-la-ao-dai",
     q: "What are the Nón Lá and the Áo Dài?",
     a: `They are the two Vietnamese heritage pieces in our catalogue. The ${aoDai?.name ?? "Áo Dài"} is Vietnam's national dress — a long tunic with a mandarin collar and side slits, worn over flowing trousers (${aoDai?.fabric.toLowerCase() ?? ""}); ${priceLine(aoDai)} in our demo catalogue. The ${nonLa?.name ?? "Nón Lá"} is the conical hat, hand-woven from palm leaves over a bamboo frame; ${priceLine(nonLa)}, one size. They are styled together in the "${heritageLook?.name ?? "Sài Gòn Heritage"}" look in the lookbook.`,
-    link: { href: "/lookbook#saigon-heritage", label: "See the heritage look" },
+    link: { href: "/lookbook#vietnamese-heritage", label: "See the heritage look" },
   },
   {
     id: "hackthefashion",
@@ -82,7 +82,7 @@ const FAQS: Faq[] = [
   {
     id: "reviews",
     q: "Are the ratings and reviews real?",
-    a: "No. Ratings, review counts and review texts are sample data from our demo catalogue, and they are labelled \"Sample reviews from our demo catalogue\" on every product page. No real customer has bought or reviewed these items.",
+    a: "Partly. The star rating and review count on a product page are real — taken from the actual retail listing (for example, the Nón Lá's 5.0★ from 34 ratings and the Áo Dài's 4.85★ from 34 ratings come from their Shopee listings, linked on the product pages). Products without a verified rating show no rating at all. The written review texts, the star-breakdown chart and the fit bars are illustrations built from that real rating — the review texts are labelled as samples on every product page. No real customer has bought anything from this demo store.",
   },
   {
     id: "style-finder-weather",

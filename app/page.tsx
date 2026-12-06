@@ -5,7 +5,7 @@ import ProductCard from "@/components/ProductCard";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import { getProduct, LOOKS, OCCASIONS, PRODUCTS, topRated, TRENDING } from "@/lib/products";
 
-const BASE = "https://hackthefashion-tryon-nguyenvanhat.vercel.app";
+const BASE = "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app";
 
 const WEBSITE_JSON_LD = {
   "@context": "https://schema.org",

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { PRODUCTS } from "@/lib/products";
 
-const BASE_URL = "https://hackthefashion-tryon-nguyenvanhat.vercel.app";
+const BASE_URL = "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";

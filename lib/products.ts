@@ -181,6 +181,11 @@ export const PRODUCTS: Product[] = [
     // asked for the real market price, so the listing's own "from" price is
     // used. The listing is a white áo dài; the catalogue photo is a generic
     // purple áo dài image, kept from the audit.)
+    // Round 18: the SAME listing's rating is now shown too — 4.85★ from 34
+    // ratings, read live from the listing's JSON-LD on 2026-12-06 (see the
+    // Round-14 price-fix addendum). Real data, not sample data.
+    rating: 4.85,
+    reviews: 34,
     price: 4.48,
     compareAt: 5.6,
     shopUrl: "https://shopee.vn/product/337678144/14601017019",
@@ -320,6 +325,11 @@ export const PRODUCTS: Product[] = [
     // 75.330 / 25.000 = $3.01. No compareAt: the listing shows no original
     // (strikethrough) price. (Round-14 $6/$9 was still ~2x this listing —
     // user asked for the real market price.)
+    // Round 18: the SAME listing's rating is now shown too — 5.00★ from 34
+    // ratings, read live from the listing's JSON-LD on 2026-12-06 (see the
+    // Round-14 price-fix addendum). Real data, not sample data.
+    rating: 5,
+    reviews: 34,
     price: 3.01,
     shopUrl: "https://shopee.vn/product/1106204374/24258964356",
     category: "Accessories",
@@ -508,15 +518,27 @@ export function getProduct(id: string): Product | undefined {
 
 export const CATEGORIES: ("All" | Category)[] = ["All", "Tops", "Dresses", "Outerwear", "Bottoms", "Shoes", "Accessories"];
 
-// Sample shopper photos (public Unsplash portraits) for one-click demo try-ons.
+// Sample shopper photos for one-click demo try-ons. Round 19: both are
+// now FULL-LENGTH, front-facing, well-lit portraits on a plain background
+// (Pexels), replacing the old half-body Unsplash portraits — the studio's
+// own guidance asks for "one adult, full-length, facing the camera", and
+// the mock composite places garments by height fraction, so a full-length
+// photo makes tops/bottoms/shoes land on the right part of the body.
+// Viewed directly by the coordinator before choosing.
+// Alex: Pexels https://www.pexels.com/photo/8217535/ — man in a white tee,
+// black jeans and red sneakers, smiling, front-facing, plain light studio.
+// Maya: Pexels https://www.pexels.com/photo/40529589/ — woman in a white
+// shirt and black mini skirt, smiling, front-facing, white background.
+// Rejected: 7561443 (barefoot, wide framing), 31046827 (arms behind head),
+// 32325987 (dark floral dress, angled pose), 13568592 (bare midriff).
 export const SAMPLE_PEOPLE = [
   {
     label: "Sample — Alex",
-    url: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=900&q=80",
+    url: "https://images.pexels.com/photos/8217535/pexels-photo-8217535.jpeg?auto=compress&cs=tinysrgb&w=900",
   },
   {
     label: "Sample — Maya",
-    url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80",
+    url: "https://images.pexels.com/photos/40529589/pexels-photo-40529589.jpeg?auto=compress&cs=tinysrgb&w=900",
   },
 ];
 
@@ -657,22 +679,39 @@ export const LOOKS: Look[] = [
     id: "sherpa-denim-weekend",
     name: "Sherpa & Denim Weekend",
     description: "Sherpa fleece vest over bootcut jeans with embroidered cowboy boots.",
-    // Round 15: KEEPS the old Unsplash image (photo-1519235106638) — woman in a brown
-    // leather jacket + white tank + blue jeans, street style: denim weekend casual.
-    // The jacket is leather, not sherpa, but it is the closest of the old images and
-    // it is now used by this look ONLY (no longer shared with the sequin looks).
-    image: u("photo-1519235106638-30cc49b5dbc5"),
+    // Round 16: Pexels https://www.pexels.com/photo/6895759/
+    // — woman in a LIGHT GREY fuzzy sherpa fleece vest (full zip, patch
+    // pockets) over a black top, outdoors in winter; the vest reads as
+    // sherpa fleece, not leather, and matches the LOMON vest's Light Grey
+    // colour. Viewed directly by the coordinator before choosing.
+    image: px("6895759"),
     productIds: ["lomon-sherpa-fleece-vest", "amazon-essentials-bootcut-jeans", "dreampairs-cowboy-boots"],
   },
   {
     id: "satin-midi-knit",
     name: "Satin Midi & Knit",
     description: "Cream satin midi skirt with chunky knit sweater and knee-high leather boots.",
-    // Round 15: Pexels https://www.pexels.com/photo/model-in-a-white-wool-sweater-and-a-satin-black-slit-skirt-sitting-in-front-of-a-church-19169478/
-    // — woman in a white wool sweater with a black satin slit midi skirt and boots, seated
-    // by a stone church wall. CAVEAT: the skirt in the photo is BLACK satin while the
-    // catalogue skirt is cream — knit + satin midi + boots composition matches, colour does not.
-    image: px("19169478"),
+    // Round 17: Pexels https://www.pexels.com/photo/26831927/
+    // — woman in a CREAM/white ribbed knit sweater with a satin skirt
+    // (clear satin sheen) on a staircase, by Esra Saltürk. The KNIT —
+    // half the look's name — is finally in frame, and it matches the
+    // catalogue cream knit. CAVEAT (trade-off, recorded honestly): the
+    // skirt in this photo is GREEN/teal satin, not the catalogue cream
+    // — the round-16 photo (28214403) had the skirt colour right but
+    // showed no knit at all (black top + silver flats). No boots are
+    // in frame here either; the skirt reads midi-to-long behind the
+    // railing. No white/cream-satin + knit photo was found among the
+    // viewed candidates (28214402 is the same shoot as 28214403;
+    // 20337359 is a satin pyjama set, not a skirt; 7760231 is a
+    // faceless close-up). The description still lists the look's
+    // products.
+    // Round 18: 3 MORE candidates viewed directly — 29815835 (white
+    // cable-knit + white/black STUDDED mini, not satin, not midi),
+    // 9814503 (beige cable-knit polo + BROWN pleated skirt, head
+    // cropped, no full outfit), 19097370 (black-and-white, white ribbed
+    // knit + BLACK midi skirt, not cream satin). None beats 26831927 —
+    // photo KEPT, caveat stands.
+    image: px("26831927"),
     productIds: ["btfbm-satin-midi-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
   {
@@ -689,11 +728,20 @@ export const LOOKS: Look[] = [
     id: "suede-mini-knit",
     name: "Suede Mini & Knit",
     description: "Burnt orange suede mini skirt with cream chunky knit sweater and knee-high leather boots.",
-    // Round 15: Pexels https://www.pexels.com/photo/fashionable-woman-in-black-and-brown-outfit-walking-32498771/
-    // — woman in a black knit top with a brown mini skirt and knee-high black boots.
-    // CAVEAT: the skirt reads as smooth leather, not suede — brown mini + knit + boots
-    // composition matches, material does not.
-    image: px("32498771"),
+    // Round 16: Pexels https://www.pexels.com/photo/woman-in-v-neckline-sweatshirt-and-skirt-21367282/
+    // — studio shot of a rust/burnt-orange SUEDE mini skirt with a lace-up
+    // side and a white V-neck top; the skirt is visibly matte suede (soft
+    // nap, no leather shine) and its colour matches the catalogue's Burnt
+    // Orange. Pexels itself captions the photo "suede skirt". CAVEAT: the
+    // top in frame is a white V-neck, not the cream knit, and no boots are
+    // visible — the description still lists the look's products.
+    // Round 18: 3 MORE candidates viewed directly — 16171068 (black-and-
+    // white, BLACK mini skirt + leather jacket, no knit), 32498771 (brown
+    // LEATHER mini, shiny — the exact defect round 16 fixed; black top,
+    // black knee-high boots), 24345871 (navy vest + striped shirt + BEIGE
+    // pleated mini, tan work boots, not suede, not rust). None beats
+    // 21367282 — photo KEPT, caveat stands.
+    image: px("21367282"),
     productIds: ["kate-kasin-suede-mini-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
 ];
