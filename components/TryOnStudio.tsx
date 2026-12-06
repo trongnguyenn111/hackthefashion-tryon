@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
 import BeforeAfter from "@/components/BeforeAfter";
 import { PRODUCTS, SAMPLE_PEOPLE, type Product } from "@/lib/products";
-import { useCart } from "@/lib/cart";
+import { getStoredSamplePhoto, setStoredSamplePhoto, clearStoredSamplePhoto } from "@/lib/personPhoto";
+import SizePills from "@/components/SizePills";
+import { defaultSizeFor, useCart } from "@/lib/cart";
 
 // Try-on lifecycle in the UI:
 //   working  → POST /api/tryon in flight (mock: whole simulated run; live:
@@ -253,6 +255,70 @@ async function buildSimulatedPreview(personSrc: string, garmentSrc: string, cate
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
+/**
+ * One BIG upload button shared by the two studio cards (person photo +
+ * garment photo). Full-width inside its card, generous padding, an upload
+ * icon (or the current thumbnail once a file is set), a clear label and a
+ * short sublabel. Purely presentational — the parent owns the hidden input
+ * and the click handler.
+ */
+function UploadButton({
+  label,
+  sublabel,
+  preview,
+  onClick,
+  id,
+  className = "",
+}: {
+  label: string;
+  sublabel: string;
+  preview?: string | null;
+  onClick: () => void;
+  id?: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      id={id}
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-ink/25 bg-white px-4 py-5 text-left transition hover:border-accent hover:bg-accent/5 active:scale-[0.99] ${className}`}
+    >
+      {preview ? (
+        <SafeImage
+          src={preview}
+          alt=""
+          width={40}
+          height={40}
+          sizes="40px"
+          className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-ink/10"
+        />
+      ) : (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="shrink-0 text-ink"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-ink">{label}</span>
+        <span className="mt-0.5 block text-xs text-ink/50">{sublabel}</span>
+      </span>
+    </button>
+  );
+}
+
 export default function TryOnStudio({
   preselected,
   look,
@@ -274,6 +340,12 @@ export default function TryOnStudio({
   const [phase, setPhase] = useState<Phase>("idle");
   const [step, setStep] = useState(0);
   const [result, setResult] = useState<TryOnResponse | null>(null);
+  // Bumped on every new result, so the mock composite effect re-runs even when
+  // a re-try returns the same resultUrl string (same person + same garment).
+  const [resultSeq, setResultSeq] = useState(0);
+  // Size chosen in the result panel, tied to the garment it was picked for.
+  // Cleared wherever the garment changes, so each garment starts at its default.
+  const [sizeChoice, setSizeChoice] = useState<{ id: string; size: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"live" | "mock" | null>(null);
   const [simulatedUrl, setSimulatedUrl] = useState<string | null>(null);
@@ -294,6 +366,12 @@ export default function TryOnStudio({
   const startedAtRef = useRef(0); // when the shopper clicked "Try on"
   const pollStartedRef = useRef(0); // when auto-polling began (202 received)
   const pendingTitleRef = useRef("Garment");
+  const resultColRef = useRef<HTMLDivElement>(null);
+const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+
+function focusResult() {
+  resultHeadingRef.current?.focus();
+}
 
   useEffect(() => {
     fetch("/api/tryon")
@@ -302,10 +380,30 @@ export default function TryOnStudio({
       .catch(() => setMode("mock"));
   }, []);
 
+  // On mount, read the persisted sample-photo from sessionStorage and apply it
+  // if no person has been selected yet. This runs only on the client and after
+  // hydration so it never causes a hydration mismatch (it's a no-op if person
+  // state is already populated).
+  useEffect(() => {
+      const stored = getStoredSamplePhoto();
+      if (stored && !personPreview && !personSampleUrl) {
+        applySample(stored);
+      }
+    }, [personPreview, personSampleUrl]);
+
   useEffect(() => {
     if (phase !== "working") return;
     const t = setInterval(() => setStep((s) => (s + 1) % PROGRESS_STEPS.length), 3500);
     return () => clearInterval(t);
+  }, [phase]);
+
+  // Narrow viewports stack inputs above the result, so the spinner would be
+  // below the fold after tapping "Try on". Scroll to it once, at "working"
+  // start only. Desktop (lg, ≥1024px) is side by side: no scroll there.
+  useEffect(() => {
+    if (phase !== "working" || window.innerWidth >= 1024) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultColRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [phase]);
 
   // Elapsed-time counter while a try-on is being created or polled.
@@ -331,6 +429,7 @@ export default function TryOnStudio({
       if (Date.now() + ms > deadline) {
         setPollNote(null);
         setPhase("timeout");
+        focusResult();
         return;
       }
       timer = setTimeout(() => void tick(), ms);
@@ -342,20 +441,24 @@ export default function TryOnStudio({
       switch (outcome.kind) {
         case "success":
           setResult(liveResultFrom(outcome, pendingTitleRef.current));
+          setResultSeq((n) => n + 1);
           setPendingId(null);
           setPollNote(null);
           setPhase("done");
+          focusResult();
           return;
         case "failed":
           setPendingId(null);
           setPollNote(null);
           setError(outcome.message);
           setPhase("error");
+          focusResult();
           return;
         case "fatal":
           setPollNote(null);
           setError(outcome.message);
           setPhase("timeout");
+          focusResult();
           return;
         case "retry":
           setPollNote(outcome.message);
@@ -404,7 +507,7 @@ export default function TryOnStudio({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result?.resultUrl, result?.mode]);
+  }, [result?.resultUrl, result?.mode, resultSeq]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   function onPersonFile(file: File | undefined) {
@@ -418,6 +521,7 @@ export default function TryOnStudio({
       return;
     }
     setPersonFile(file);
+    clearStoredSamplePhoto();
     setPersonSampleUrl(null);
     const reader = new FileReader();
     reader.onload = () => setPersonPreview(reader.result as string);
@@ -438,6 +542,7 @@ export default function TryOnStudio({
     }
     setGarmentFile(file);
     setGarment(null);
+    setSizeChoice(null);
     const reader = new FileReader();
     reader.onload = () => setGarmentPreview(reader.result as string);
     reader.readAsDataURL(file);
@@ -451,6 +556,7 @@ export default function TryOnStudio({
     setPersonSampleUrl(url);
     setResult(null);
     setError(null);
+    setStoredSamplePhoto(url);
   }
 
   async function runTryOn() {
@@ -516,10 +622,13 @@ export default function TryOnStudio({
         throw new Error(data.error ?? "The try-on failed. Please try again.");
       }
       setResult(data);
+      setResultSeq((n) => n + 1);
       setPhase("done");
+      focusResult();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The try-on failed. Please try again.");
       setPhase("error");
+      focusResult();
     }
   }
 
@@ -534,13 +643,16 @@ export default function TryOnStudio({
       switch (outcome.kind) {
         case "success":
           setResult(liveResultFrom(outcome, pendingTitleRef.current));
+          setResultSeq((n) => n + 1);
           setPendingId(null);
           setPhase("done");
+          focusResult();
           break;
         case "failed":
           setPendingId(null);
           setError(outcome.message);
           setPhase("error");
+          focusResult();
           break;
         case "pending":
           setPollNote("Still processing — please check again in a few seconds.");
@@ -598,9 +710,11 @@ export default function TryOnStudio({
 
   function resetAll() {
     setPersonFile(null);
+    clearStoredSamplePhoto();
     setPersonPreview(null);
     setPersonSampleUrl(null);
     setGarment(look?.products[0] ?? preselected ?? null);
+    setSizeChoice(null);
     setGarmentFile(null);
     setGarmentPreview(null);
     setResult(null);
@@ -637,6 +751,7 @@ export default function TryOnStudio({
     }
     setLookIndex(i);
     setGarment(piece);
+    setSizeChoice(null);
     setGarmentFile(null);
     setGarmentPreview(null);
     setResult(null);
@@ -673,6 +788,11 @@ export default function TryOnStudio({
   const garmentName = garment?.name ?? (garmentFile ? garmentFile.name : "—");
   // While a live try-on is in flight (or awaiting a manual status check),
   // block re-submits: a second POST would spend another credit.
+  const activeSize = garment
+    ? sizeChoice?.id === garment.id && garment.sizes.includes(sizeChoice.size)
+      ? sizeChoice.size
+      : defaultSizeFor(garment)
+    : "";
   const busy = phase === "working" || phase === "pending" || phase === "timeout";
 
   return (
@@ -696,209 +816,196 @@ export default function TryOnStudio({
       <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
         {/* Left: inputs */}
         <div className="space-y-7">
-          {/* Step 1 — person photo */}
-          <section>
-            <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">1</span>
-              Your photo
-            </h3>
-            <p className="mt-1 text-sm text-ink/60">
-              One adult, full-length, facing the camera, good light. Your photo is sent to the try-on
-              service only — never stored on this site.
-            </p>
-            <div className="mt-3 flex gap-3">
-              <button
-                type="button"
+          {/* Steps 1 & 2 — two cards side by side on desktop, stacked on mobile */}
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+            {/* Card 1 — your photo (required) */}
+            <section className="rounded-3xl border border-ink/10 bg-white p-5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">1</span>
+                <h3 className="text-sm font-semibold text-ink">Ảnh của bạn</h3>
+                <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">Bắt buộc</span>
+              </div>
+              <p className="mt-1 text-sm text-ink/60">
+                One adult, full-length, facing the camera, good light. Your photo is sent to the try-on
+                service only — never stored on this site.
+              </p>
+              <UploadButton
+                label={personPreview ? "Đổi ảnh" : "Tải ảnh của bạn lên"}
+                sublabel="JPEG hoặc PNG, tối đa 4 MB"
+                preview={personPreview}
                 onClick={() => personInputRef.current?.click()}
-                className="flex-1 rounded-2xl border-2 border-dashed border-ink/25 px-4 py-5 text-sm font-medium text-ink transition hover:border-accent hover:bg-accent/5"
-              >
-                {personPreview ? "Change photo" : "Upload your photo"}
-                <span className="mt-1 block text-xs font-normal text-ink/50">JPEG or PNG, up to 4 MB</span>
-              </button>
-              {personPreview && (
-                <div className="relative h-[104px] w-[84px] shrink-0 overflow-hidden rounded-2xl ring-1 ring-ink/10">
-                  <SafeImage src={personPreview} alt="Your photo" fill sizes="84px" className="object-cover" />
-                </div>
-              )}
-            </div>
-            <input
-              ref={personInputRef}
-              type="file"
-              accept="image/jpeg,image/png"
-              className="hidden"
-              onChange={(e) => {
-                onPersonFile(e.target.files?.[0]);
-                e.currentTarget.value = "";
-              }}
-            />
-            <div className="mt-3 flex flex-wrap gap-2">
-              <span className="self-center text-xs text-ink/50">No photo handy? Try a sample:</span>
-              {SAMPLE_PEOPLE.map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  aria-pressed={personSampleUrl === s.url}
-                  onClick={() => applySample(s.url)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition ${
-                    personSampleUrl === s.url
-                      ? "bg-ink text-white ring-ink"
-                      : "bg-white text-ink ring-ink/20 hover:ring-ink"
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </section>
+              />
+              <input
+                ref={personInputRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                className="hidden"
+                onChange={(e) => {
+                  onPersonFile(e.target.files?.[0]);
+                  e.currentTarget.value = "";
+                }}
+              />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="self-center text-xs text-ink/50">Không có ảnh? Dùng ảnh mẫu:</span>
+                {SAMPLE_PEOPLE.map((s) => (
+                  <button
+                    key={s.label}
+                    type="button"
+                    aria-pressed={personSampleUrl === s.url}
+                    onClick={() => applySample(s.url)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition ${
+                      personSampleUrl === s.url
+                        ? "bg-ink text-white ring-ink"
+                        : "bg-white text-ink ring-ink/20 hover:ring-ink"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-          {/* Step 2 — garment */}
-          <section>
-            <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">2</span>
-              The garment
-            </h3>
-            {look ? (
-              <div className="mt-3 space-y-2">
-                <p className="text-xs leading-relaxed text-ink/60">
-                  Trying the look &ldquo;{look.name}&rdquo; — one piece at a time. Your photo stays
-                  put between pieces, and each piece is one try-on (one credit in live mode).
-                </p>
-                {look.products.map((p, i) => {
-                  const done = lookResults.some((r) => r.product.id === p.id);
-                  const current = i === lookIndex;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => jumpToPiece(i)}
-                      aria-current={current}
-                      className={`flex w-full items-center gap-3 rounded-2xl p-2.5 text-left ring-2 transition ${
-                        current ? "bg-accent/5 ring-accent" : "bg-cream ring-ink/10 hover:ring-ink/30"
-                      }`}
-                    >
-                      <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg ring-1 ring-ink/10">
-                        <SafeImage src={p.image} alt={p.name} fill sizes="44px" className="object-cover" />
-                      </div>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-ink">
-                          {i + 1}. {p.name}
-                        </span>
-                        <span className="block text-xs text-ink/55">
-                          ${p.price} · {p.fit}
-                        </span>
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                          done
-                            ? "bg-emerald-500 text-white"
-                            : current
-                              ? "bg-accent text-white"
-                              : "bg-ink/10 text-ink/60"
-                        }`}
-                      >
-                        {done ? "✓ Tried" : current ? "Trying now" : "Tap to try"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : !preselected ? (
-              <>
-                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {PRODUCTS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={garment?.id === p.id}
-                      aria-label={`Select ${p.name}, $${p.price}`}
-                      onClick={() => {
-                        setGarment(p);
-                        setGarmentFile(null);
-                        setGarmentPreview(null);
-                        setResult(null);
-                        setError(null);
+            {/* Card 2 — garment photo (optional); preselected mode shows the
+                preselected garment summary instead of the upload button. */}
+            {look ? null : (
+              <section className="rounded-3xl border border-ink/10 bg-white p-5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">2</span>
+                  <h3 className="text-sm font-semibold text-ink">Ảnh món đồ</h3>
+                  <span className="rounded-md border border-ink/20 px-2 py-0.5 text-xs font-semibold text-ink/60">Tùy chọn</span>
+                </div>
+                {preselected ? (
+                  <div className="mt-3 flex items-center gap-3 rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
+                    <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl">
+                      <SafeImage src={preselected.image} alt={preselected.name} fill sizes="64px" className="object-cover" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-ink">{preselected.name}</p>
+                      <p className="text-sm text-ink/60">
+                        ${preselected.price} · {preselected.fit}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <UploadButton
+                      id={`${idPrefix}own-garment`}
+                      className="scroll-mt-28"
+                      label="Tải ảnh món đồ lên"
+                      sublabel="Đồ bạn có sẵn ở nhà — JPEG hoặc PNG, tối đa 4 MB"
+                      preview={null}
+                      onClick={() => garmentInputRef.current?.click()}
+                    />
+                    <input
+                      ref={garmentInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png"
+                      className="hidden"
+                      onChange={(e) => {
+                        onGarmentFile(e.target.files?.[0]);
+                        e.currentTarget.value = "";
                       }}
-                      className={`group overflow-hidden rounded-2xl text-left ring-2 transition ${
-                        garment?.id === p.id ? "ring-accent" : "ring-transparent hover:ring-ink/30"
+                    />
+                    {garmentPreview && (
+                      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
+                        <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl">
+                          <SafeImage src={garmentPreview} alt="Your garment" fill sizes="64px" className="object-cover" />
+                        </div>
+                        <p className="text-sm font-medium text-ink">Your uploaded garment</p>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+          </div>
+
+          {look ? (
+            <div className="mt-3 space-y-2">
+              <p className="text-xs leading-relaxed text-ink/60">
+                Trying the look &ldquo;{look.name}&rdquo; — one piece at a time. Your photo stays
+                put between pieces, and each piece is one try-on (one credit in live mode).
+              </p>
+              {look.products.map((p, i) => {
+                const done = lookResults.some((r) => r.product.id === p.id);
+                const current = i === lookIndex;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => jumpToPiece(i)}
+                    aria-current={current}
+                    className={`flex w-full items-center gap-3 rounded-2xl p-2.5 text-left ring-2 transition ${
+                      current ? "bg-accent/5 ring-accent" : "bg-cream ring-ink/10 hover:ring-ink/30"
+                    }`}
+                  >
+                    <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg ring-1 ring-ink/10">
+                      <SafeImage src={p.image} alt={p.name} fill sizes="44px" className="object-cover" />
+                    </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">
+                        {i + 1}. {p.name}
+                      </span>
+                      <span className="block text-xs text-ink/55">
+                        ${p.price} · {p.fit}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                        done
+                          ? "bg-emerald-500 text-white"
+                          : current
+                            ? "bg-accent text-white"
+                            : "bg-ink/10 text-ink/60"
                       }`}
-                      title={p.name}
                     >
-                      <div className="relative aspect-[3/4] w-full">
-                        <SafeImage
-                          src={p.image}
-                          alt={p.name}
-                          fill
-                          sizes="25vw"
-                          className="object-cover transition group-hover:scale-105"
-                        />
-                      </div>
-                      <div className="bg-white px-2 py-1.5">
-                        <p className="truncate text-[11px] font-medium text-ink">{p.name}</p>
-                        <p className="text-[11px] text-ink/55">${p.price}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  id={`${idPrefix}own-garment`}
-                  onClick={() => garmentInputRef.current?.click()}
-                  className="mt-3 flex w-full scroll-mt-28 items-center gap-4 rounded-2xl border-2 border-dashed border-accent/50 bg-accent/5 px-4 py-4 text-left transition hover:border-accent hover:bg-accent/10 active:scale-[0.99]"
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M12 16V4" />
-                      <path d="m6 10 6-6 6 6" />
-                      <path d="M4 20h16" />
-                    </svg>
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">Or try your own garment</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
-                      Upload a photo of anything you own — a jacket, a dress, a vintage find. It
-                      doesn&apos;t have to be in our shop.
+                      {done ? "✓ Tried" : current ? "Trying now" : "Tap to try"}
                     </span>
-                    <span className="mt-1 block text-xs font-medium text-accent">
-                      Upload a garment photo · JPEG or PNG, up to 4 MB
-                    </span>
-                  </span>
-                </button>
-                <input
-                  ref={garmentInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png"
-                  className="hidden"
-                  onChange={(e) => {
-                    onGarmentFile(e.target.files?.[0]);
-                    e.currentTarget.value = "";
-                  }}
-                />
-              </>
-              )
-              : null
-            }
-            {preselected && (
-              <div className="mt-3 flex items-center gap-3 rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
-                <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl">
-                  <SafeImage src={preselected.image} alt={preselected.name} fill sizes="64px" className="object-cover" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-ink">{preselected.name}</p>
-                  <p className="text-sm text-ink/60">
-                    ${preselected.price} · {preselected.fit}
-                  </p>
-                </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : !preselected ? (
+            <>
+              <p className="mt-3 text-sm font-semibold text-ink">Hoặc chọn đồ trong catalogue</p>
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {PRODUCTS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={garment?.id === p.id}
+                    aria-label={`Select ${p.name}, $${p.price}`}
+                    onClick={() => {
+                      setGarment(p);
+                      setSizeChoice(null);
+                      setGarmentFile(null);
+                      setGarmentPreview(null);
+                      setResult(null);
+                      setError(null);
+                    }}
+                    className={`group overflow-hidden rounded-2xl text-left ring-2 transition ${
+                      garment?.id === p.id ? "ring-accent" : "ring-transparent hover:ring-ink/30"
+                    }`}
+                    title={p.name}
+                  >
+                    <div className="relative aspect-[3/4] w-full">
+                      <SafeImage
+                        src={p.image}
+                        alt={p.name}
+                        fill
+                        sizes="25vw"
+                        className="object-cover transition group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="bg-white px-2 py-1.5">
+                      <p className="truncate text-[11px] font-medium text-ink">{p.name}</p>
+                      <p className="text-[11px] text-ink/55">${p.price}</p>
+                    </div>
+                  </button>
+                ))}
               </div>
-            )}
-            {garmentPreview && (
-              <div className="mt-3 flex items-center gap-3 rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
-                <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl">
-                  <SafeImage src={garmentPreview} alt="Your garment" fill sizes="64px" className="object-cover" />
-                </div>
-                <p className="text-sm font-medium text-ink">Your uploaded garment</p>
-              </div>
-            )}
-          </section>
+            </>
+          ) : null}
 
           {/* Step 3 — consent + run */}
           <section>
@@ -947,8 +1054,8 @@ export default function TryOnStudio({
         </div>
 
         {/* Right: result */}
-        <div className="flex flex-col">
-          <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
+        <div ref={resultColRef} className="flex scroll-mt-20 flex-col">
+          <h3 ref={resultHeadingRef} tabIndex={-1} className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">3</span>
             Your try-on
           </h3>
@@ -1150,12 +1257,22 @@ export default function TryOnStudio({
                         >
                           View product →
                         </a>
+                        <div className="flex w-full flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-ink/60">Size</span>
+                          <SizePills
+                            small
+                            sizes={garment.sizes}
+                            value={activeSize}
+                            onChange={(s) => setSizeChoice({ id: garment.id, size: s })}
+                            ariaLabel={`Choose a size for ${garment.name}`}
+                          />
+                        </div>
                         <button
                           type="button"
-                          onClick={() => addItem(garment)}
+                          onClick={() => addItem(garment, activeSize)}
                           className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
                         >
-                          Add to cart — ${garment.price}
+                          Add to cart — Size {activeSize} · ${garment.price}
                         </button>
                       </>
                     )}

@@ -144,7 +144,7 @@ function ShopInner() {
       case "price-desc":
         return [...list].sort((a, b) => b.price - a.price);
       case "rating":
-        return [...list].sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
+        return [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0));
       case "name":
         return [...list].sort((a, b) => a.name.localeCompare(b.name));
       default:

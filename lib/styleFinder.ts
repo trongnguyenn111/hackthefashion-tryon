@@ -211,8 +211,8 @@ export function findStyle(occasion: Occasion, weather: WeatherPick, itemCount = 
       (a, b) =>
         Number(inLooks.has(a.p.id)) - Number(inLooks.has(b.p.id)) ||
         b.score - a.score ||
-        b.p.rating - a.p.rating ||
-        b.p.reviews - a.p.reviews,
+        (b.p.rating ?? 0) - (a.p.rating ?? 0) ||
+        (b.p.reviews ?? 0) - (a.p.reviews ?? 0),
     );
   const items: ItemMatch[] = candidates
     .slice(0, itemCount)
@@ -224,7 +224,7 @@ export function findStyle(occasion: Occasion, weather: WeatherPick, itemCount = 
   if (items.length < itemCount) {
     const taken = new Set(items.map((i) => i.product.id));
     const closest = PRODUCTS.filter((p) => !taken.has(p.id) && occasionsFor(p).includes(occasion))
-      .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0))
       .slice(0, itemCount - items.length);
     for (const p of closest) items.push({ product: p, reason: closestReason(p, occasion, weather), exact: false });
   }

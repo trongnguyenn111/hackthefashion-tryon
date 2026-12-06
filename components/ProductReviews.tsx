@@ -90,6 +90,11 @@ export default function ProductReviews({ product }: { product: Product }) {
   const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
   const expanded = expandedProductId === product.id;
 
+  // Hide entire section when no verified rating exists
+  if (product.rating === undefined || product.reviews === undefined) {
+    return null;
+  }
+
   const fit = fitFeedback(product);
   const stars = ratingDistribution(product);
   const reviews = sampleReviews(product);

@@ -20,27 +20,27 @@ export interface ColorFamily {
 }
 
 const FAMILY_DEFS: ColorFamily[] = [
-  { id: "black", label: "Black", swatch: "#1c1917", names: ["Black", "Black wash"] },
-  { id: "white-cream", label: "White & Cream", swatch: "#f3ead8", names: ["White", "Ivory", "Cream", "Ecru", "Navy / White"] },
-  { id: "beige", label: "Beige & Camel", swatch: "#c9ad85", names: ["Oat", "Camel", "Tan", "Natural Palm"] },
-  { id: "brown", label: "Brown", swatch: "#5a3a24", names: ["Espresso", "Chocolate", "Dark Brown", "Cognac", "Heather Brown", "Leopard Brown"] },
-  { id: "red", label: "Red", swatch: "#b3122e", names: ["Scarlet", "Cherry", "Burgundy"] },
-  { id: "pink", label: "Pink", swatch: "#e8879f", names: ["Blush", "Hot Pink"] },
-  { id: "yellow", label: "Yellow", swatch: "#d9a521", names: ["Mustard"] },
-  { id: "green", label: "Green", swatch: "#2f6b4a", names: ["Emerald", "Forest", "Olive"] },
+  { id: "black", label: "Black", swatch: "#1c1917", names: ["Black"] },
+  { id: "white-cream", label: "White & Cream", swatch: "#f3ead8", names: ["White", "Cream", "Ivory", "Navy / White"] },
+  { id: "beige", label: "Beige & Camel", swatch: "#c9ad85", names: ["Beige", "Camel", "Nude"] },
+  { id: "brown", label: "Brown", swatch: "#5a3a24", names: ["Brown", "Chocolate", "Cognac", "Leopard"] },
+  { id: "red", label: "Red", swatch: "#b3122e", names: ["Red", "Scarlet", "Cherry", "Burgundy"] },
+  { id: "pink", label: "Pink", swatch: "#e8879f", names: ["Pink", "Blush", "Hot Pink"] },
+  { id: "yellow", label: "Yellow", swatch: "#d9a521", names: ["Mustard", "Gold"] },
+  { id: "green", label: "Green", swatch: "#2f6b4a", names: ["Green", "Emerald", "Forest", "Olive"] },
   {
     id: "blue",
     label: "Blue",
     swatch: "#2c4a7a",
-    names: ["Navy", "Navy / White", "Ocean Blue", "Periwinkle", "Indigo", "Dark Indigo", "Rinse", "Light Wash", "Mid Wash"],
+    names: ["Blue", "Navy", "Indigo", "Periwinkle", "Dark Indigo", "Rinse", "Light Wash", "Mid Wash", "Navy / White"],
   },
-  { id: "purple", label: "Purple", swatch: "#5b2a86", names: ["Royal Purple", "Lavender"] },
-  { id: "grey", label: "Grey", swatch: "#8a8d94", names: ["Grey", "Light Grey", "Charcoal", "Slate", "Leopard Grey"] },
+  { id: "purple", label: "Purple", swatch: "#5b2a86", names: ["Purple", "Royal Purple", "Lavender", "Violet"] },
+  { id: "grey", label: "Grey", swatch: "#8a8d94", names: ["Grey", "Light Grey", "Charcoal", "Slate"] },
   {
     id: "metallic",
     label: "Metallic",
     swatch: "linear-gradient(135deg, #e8e8ea 0%, #b9bcc2 35%, #e8d5a4 65%, #e0a899 100%)",
-    names: ["Silver", "Champagne", "Rose Gold", "Bronze"],
+    names: ["Silver", "Champagne", "Rose Gold", "Bronze", "Gold"],
   },
 ];
 

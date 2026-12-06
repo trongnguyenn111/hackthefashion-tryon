@@ -23,9 +23,9 @@ const ORGANIZATION_JSON_LD = {
 
 export default function Home() {
   const featured = topRated(4);
-  const trending = TRENDING.flatMap(({ id, likes }) => {
+  const trending = TRENDING.flatMap(({ id, reviews }) => {
     const product = getProduct(id);
-    return product ? [{ product, likes }] : [];
+    return product ? [{ product, reviews }] : [];
   });
 
   return (
@@ -255,10 +255,10 @@ export default function Home() {
           </Link>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-          {trending.map(({ product, likes }) => (
+          {trending.map(({ product, reviews }) => (
             <div key={product.id} className="flex flex-col">
               <span className="mb-2 inline-flex w-fit max-w-full items-center rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent ring-1 ring-accent/20">
-                Trending on TikTok · {likes} likes
+                Trending on TikTok · {reviews} reviews
               </span>
               <ProductCard product={product} />
             </div>

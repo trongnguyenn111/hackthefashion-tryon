@@ -25,7 +25,8 @@ export async function generateMetadata({ params }: PageProps<"/product/[id]">): 
   const product = getProduct(id);
   if (!product) return {};
   const title = `${product.name} — $${product.price} · Velvet & Thread`;
-  const description = `${product.blurb} Try it on with AI before you buy. ★ ${product.rating} (${product.reviews} reviews).`;
+  const ratingPart = product.rating !== undefined ? ` ★ ${product.rating} (${product.reviews} reviews)` : "";
+  const description = `${product.blurb} Try it on with AI before you buy.${ratingPart}`;
   return {
     title,
     description,
@@ -49,7 +50,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
   const product = getProduct(id);
   if (!product) notFound();
 
-  const productJsonLd = {
+  const productJsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
@@ -59,11 +60,6 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
       "@type": "Brand",
       name: product.brand,
     },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: product.rating,
-      reviewCount: product.reviews,
-    },
     offers: {
       "@type": "Offer",
       price: product.price,
@@ -72,6 +68,15 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
       url: `${BASE}/product/${product.id}`,
     },
   };
+  if (product.rating !== undefined && product.reviews !== undefined) {
+    productJsonLd.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: product.rating,
+      reviewCount: product.reviews,
+    };
+  }
+
+  const categoryUrl = `${BASE}/shop?category=${product.category}`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -81,10 +86,49 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, item: { "@id": "/", "name": "Home" } },
+              { "@type": "ListItem", position: 2, item: { "@id": "/shop", "name": "Shop" } },
+              {
+                "@type": "ListItem",
+                position: 3,
+                item: { "@id": categoryUrl, "name": product.category },
+              },
+              {
+                "@type": "ListItem",
+                position: 4,
+                item: { "@id": `${BASE}/product/${product.id}`, "name": product.name },
+                ariaCurrent: "page",
+              },
+            ],
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
+      <nav aria-label="Breadcrumb">
+        <ol className="flex items-center gap-2 text-xs font-medium text-ink/60">
+          <li>
+            <Link href="/" className="hover:text-accent">Home</Link>
+          </li>
+          <li>
+            <Link href="/shop" className="hover:text-accent">Shop</Link>
+          </li>
+          <li>
+            <Link href={categoryUrl} className="hover:text-accent">
+              {product.category}
+            </Link>
+          </li>
+          <li aria-current="page">
+            {product.name}
+          </li>
+        </ol>
+      </nav>
       <RecordView productId={product.id} />
-      <Link href="/shop" className="text-sm font-medium text-ink/60 hover:text-accent">
-        ← Back to shop
-      </Link>
 
       <div className="mt-4 grid gap-10 lg:grid-cols-2">
         <div>
@@ -94,9 +138,11 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{product.category}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{product.name}</h1>
-          <p className="mt-2 text-sm text-ink/60">
-            ★ {product.rating} · {product.reviews} reviews
-          </p>
+          {product.rating !== undefined && product.reviews !== undefined && (
+            <p className="mt-2 text-sm text-ink/60">
+              ★ {product.rating} · {product.reviews} reviews
+            </p>
+          )}
           <p className="mt-3 text-2xl font-bold text-ink">
             ${product.price}
             {product.compareAt && (
@@ -105,6 +151,20 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
               </span>
             )}
           </p>
+          {product.shopUrl && (
+            <p className="mt-2 text-sm">
+              <a
+                href={product.shopUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-accent hover:underline"
+              >
+                {product.shopUrl.includes("shopee.vn")
+                  ? "See the real Shopee listing this price comes from ↗"
+                  : "See the real store listing this price comes from ↗"}
+              </a>
+            </p>
+          )}
           <p className="mt-4 leading-relaxed text-ink/70">{product.blurb}</p>
 
           <div className="mt-5 space-y-2 text-sm text-ink/70">
