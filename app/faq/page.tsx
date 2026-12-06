@@ -60,7 +60,7 @@ const FAQS: Faq[] = [
   {
     id: "can-i-buy",
     q: "Can I actually buy something here?",
-    a: "No. Velvet & Thread is a demo store. The cart and checkout work so you can test the flow, but checkout only asks for a name and email — never a card — and returns a demo order number. No payment is taken and nothing is shipped. Prices are demo prices in USD, not real listings.",
+    a: "No. Velvet & Thread is a demo store. The cart and checkout work so you can test the flow, but checkout only asks for a name and email — never a card — and returns a demo order number. No payment is taken and nothing is shipped. Prices in USD are checked against real retail pages (the product's own listing where one is linked on the product page, otherwise a market reference for the same kind of item) and converted where the page is in another currency — not invented numbers — but nothing here is actually for sale.",
   },
   {
     id: "delivery-returns",
@@ -82,7 +82,7 @@ const FAQS: Faq[] = [
   {
     id: "reviews",
     q: "Are the ratings and reviews real?",
-    a: "No. Ratings, review counts and review texts are sample data from our demo catalogue, and they are labelled \"Sample reviews from our demo catalogue\" on every product page. No real customer has bought or reviewed these items.",
+    a: "Partly. The star rating and review count on a product page are real — taken from the actual retail listing (for example, the Nón Lá's 5.0★ from 34 ratings and the Áo Dài's 4.85★ from 34 ratings come from their Shopee listings, linked on the product pages). Products without a verified rating show no rating at all. The written review texts, the star-breakdown chart and the fit bars are illustrations built from that real rating — the review texts are labelled as samples on every product page. No real customer has bought anything from this demo store.",
   },
   {
     id: "style-finder-weather",
