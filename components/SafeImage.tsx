@@ -19,7 +19,7 @@ export const FALLBACK_IMAGE_SRC =
   "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80";
 
 /** Keep in sync with `images.remotePatterns` in next.config.ts. */
-const OPTIMIZABLE_HOSTS = new Set(["images.unsplash.com", "api.clothsyai.fabricvton.com"]);
+const OPTIMIZABLE_HOSTS = new Set(["images.unsplash.com", "images.pexels.com", "api.clothsyai.fabricvton.com"]);
 
 /** 10×10 cream shimmer SVG — kept tiny since Next.js enlarges and blurs it. */
 const SHIMMER_SVG =

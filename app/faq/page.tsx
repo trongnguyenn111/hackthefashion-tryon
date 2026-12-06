@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LOOKS, PRODUCTS, getProduct } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 const TITLE = "FAQ — how the AI fitting room & demo store work · Velvet & Thread";
 const DESCRIPTION =
@@ -19,7 +20,7 @@ const heritageLook = LOOKS.find((l) => l.id === "saigon-heritage");
 
 function priceLine(p: typeof aoDai): string {
   if (!p) return "";
-  return p.compareAt ? `$${p.price} (was $${p.compareAt})` : `$${p.price}`;
+  return p.compareAt ? `${formatPrice(p.price)} (was ${formatPrice(p.compareAt)})` : formatPrice(p.price);
 }
 
 interface Faq {

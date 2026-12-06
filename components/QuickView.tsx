@@ -8,6 +8,7 @@ import { WishlistButton } from "@/components/WishlistButton";
 import { colorHex } from "@/lib/products";
 import { defaultSizeFor, useCart } from "@/lib/cart";
 import type { Product } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 /**
  * Quick View — see a product without leaving the grid.
@@ -95,10 +96,10 @@ export default function QuickView({
               </p>
             )}
             <p className="mt-2 text-2xl font-bold text-ink">
-              ${product.price}
+              {formatPrice(product.price)}
               {product.compareAt && (
                 <span className="ml-2 text-base font-normal text-ink/45 line-through">
-                  ${product.compareAt}
+                  {formatPrice(product.compareAt)}
                 </span>
               )}
             </p>
@@ -142,7 +143,7 @@ export default function QuickView({
                 }}
                 className="flex-1 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-ink"
               >
-                {added ? "✓ Added to cart" : `Add to cart — $${product.price}`}
+                {added ? "✓ Added to cart" : `Add to cart — ${formatPrice(product.price)}`}
               </button>
               <WishlistButton productId={product.id} productName={product.name} />
             </div>

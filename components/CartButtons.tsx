@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { defaultSizeFor, useCart } from "@/lib/cart";
 import type { Product } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 /** Header cart button with item-count badge. */
 export function CartButton() {
@@ -56,7 +57,7 @@ export function AddToCartButton({ product, className }: { product: Product; clas
         }}
         className="mt-3 w-full rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-ink"
       >
-        {added ? "✓ Added to cart" : `Add to cart — $${product.price}`}
+        {added ? "✓ Added to cart" : `Add to cart — ${formatPrice(product.price)}`}
       </button>
     </div>
   );
@@ -95,7 +96,7 @@ export function AddWholeLookButton({ productIds, total }: { productIds: string[]
       }}
       className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink"
     >
-      {added ? "✓ Whole look added" : `Shop the whole look — $${total}`}
+      {added ? "✓ Whole look added" : `Shop the whole look — ${formatPrice(total)}`}
     </button>
   );
 }

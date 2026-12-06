@@ -7,6 +7,7 @@ import SafeImage from "@/components/SafeImage";
 import ProductCard from "@/components/ProductCard";
 import TryOnStudio from "@/components/TryOnStudio";
 import { OCCASIONS, getProduct, lookOccasions, lookTotal, type Occasion } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 import { WEATHER_PICKS, findStyle, type WeatherPick } from "@/lib/styleFinder";
 
 type TryTarget = { kind: "look"; id: string } | { kind: "item"; id: string } | null;
@@ -198,7 +199,7 @@ export default function StyleFinder() {
                         className="object-cover"
                       />
                       <span className="absolute left-3 top-3 rounded-full bg-black/55 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
-                        {products.length} pieces · ${lookTotal(look)}
+                        {products.length} {products.length === 1 ? "piece" : "pieces"} · {formatPrice(lookTotal(look))}
                       </span>
                     </div>
                     <div className="flex flex-1 flex-col p-5">

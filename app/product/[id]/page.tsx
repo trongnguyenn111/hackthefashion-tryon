@@ -10,6 +10,7 @@ import ProductImageZoom from "@/components/ProductImageZoom";
 import RecordView from "@/components/RecordView";
 import DeliveryEstimate from "@/components/DeliveryEstimate";
 import { colorHex, getProduct, PRODUCTS } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 const BASE = "https://hackthefashion-tryon-nguyenvanhat.vercel.app";
 
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[id]">): 
   const { id } = await params;
   const product = getProduct(id);
   if (!product) return {};
-  const title = `${product.name} — $${product.price} · Velvet & Thread`;
+  const title = `${product.name} — ${formatPrice(product.price)} · Velvet & Thread`;
   const ratingPart = product.rating !== undefined ? ` ★ ${product.rating} (${product.reviews} reviews)` : "";
   const description = `${product.blurb} Try it on with AI before you buy.${ratingPart}`;
   return {
@@ -144,10 +145,10 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
             </p>
           )}
           <p className="mt-3 text-2xl font-bold text-ink">
-            ${product.price}
+            {formatPrice(product.price)}
             {product.compareAt && (
               <span className="ml-2 text-base font-normal text-ink/45 line-through">
-                ${product.compareAt}
+                {formatPrice(product.compareAt)}
               </span>
             )}
           </p>

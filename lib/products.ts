@@ -531,19 +531,33 @@ export interface Look {
 
 const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=80`;
 
+// Pexels look images (round 15): every Pexels photo below was downloaded
+// and viewed directly by the coordinator before use; the comment above
+// each look records its Pexels page URL and what the photo shows.
+// Pexels image URLs follow the stable pattern
+// images.pexels.com/photos/<id>/pexels-photo-<id>.jpeg
+const px = (id: string) =>
+  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
+
 export const LOOKS: Look[] = [
   {
     id: "winter-fur-denim",
     name: "Winter Fur & Denim",
     description: "Faux fur jacket over wide-leg jeans with knee-high boots — the ultimate winter outfit.",
-    image: u("photo-1490481651871-ab68de25d43d"),
+    // Round 15: Pexels https://www.pexels.com/photo/woman-wearing-pink-fleece-coat-2852917/
+    // — woman in a pink faux-fur coat over dark blue jeans on a city street:
+    // faux fur + denim, the look's two halves. Replaces the old clothes-on-a-rack image.
+    image: px("2852917"),
     productIds: ["flygo-faux-fur-cropped-jacket", "wide-leg-jeans", "knee-high-leather-boots"],
   },
   {
     id: "sequin-party-night",
     name: "Sequin Party Night",
     description: "Silver sequin midi dress with block-heel pumps and pearl earrings.",
-    image: u("photo-1519235106638-30cc49b5dbc5"),
+    // Round 15: Pexels https://www.pexels.com/photo/woman-in-glitter-dress-dancing-in-disco-studio-16550503/
+    // — woman in a sequin dress dancing in front of a disco sequin wall, red light:
+    // party vibe, sequin dress clearly visible.
+    image: px("16550503"),
     productIds: ["silver-sequin-midi-dress", "dreampairs-block-heel-pumps", "pavoi-pearl-drop-earrings"],
   },
   {
@@ -564,14 +578,19 @@ export const LOOKS: Look[] = [
     id: "knit-and-metallic",
     name: "Knit & Metallic",
     description: "Chunky wool-cashmere sweater with metallic pleated midi skirt and boots.",
-    image: u("photo-1544022613-e87ca75a784a"),
+    // Round 15: Pexels https://www.pexels.com/photo/elegant-portrait-of-woman-in-metallic-skirt-31429775/
+    // — woman seated wearing a gold metallic pleated midi skirt with a light knit top;
+    // the metallic pleated skirt is the photo's subject.
+    image: px("31429775"),
     productIds: ["cream-chunky-knit-sweater", "allegra-k-metallic-pleated-midi-skirt", "knee-high-leather-boots"],
   },
   {
     id: "fair-isle-weekend",
     name: "Fair Isle Weekend",
     description: "Fair Isle knit set with wide-leg jeans and leather boots.",
-    image: u("photo-1556821840-3a63f95609a7"),
+    // Round 15: Pexels https://www.pexels.com/photo/woman-in-cozy-sweater-and-boots-outdoors-31278460/
+    // — woman outdoors in a Fair Isle zigzag-pattern knit sweater with tan knee-high boots.
+    image: px("31278460"),
     productIds: ["fair-isle-knit-set", "wide-leg-jeans", "knee-high-leather-boots"],
   },
   {
@@ -628,35 +647,53 @@ export const LOOKS: Look[] = [
     id: "polka-dot-date-night",
     name: "Polka Dot Date Night",
     description: "Polka dot halter midi dress with camel suede knee-high boots.",
-    image: u("photo-1519235106638-30cc49b5dbc5"),
+    // Round 15: Pexels https://www.pexels.com/photo/woman-wearing-retro-dress-outside-cafe-12282639/
+    // — woman in a NAVY polka-dot midi dress with white dots, retro styling, outside a café;
+    // matches the Zara navy polka-dot dress.
+    image: px("12282639"),
     productIds: ["zara-polka-dot-halter-midi-dress", "easyfox-knee-high-boots"],
   },
   {
     id: "sherpa-denim-weekend",
     name: "Sherpa & Denim Weekend",
     description: "Sherpa fleece vest over bootcut jeans with embroidered cowboy boots.",
-    image: u("photo-1490481651871-ab68de25d43d"),
+    // Round 15: KEEPS the old Unsplash image (photo-1519235106638) — woman in a brown
+    // leather jacket + white tank + blue jeans, street style: denim weekend casual.
+    // The jacket is leather, not sherpa, but it is the closest of the old images and
+    // it is now used by this look ONLY (no longer shared with the sequin looks).
+    image: u("photo-1519235106638-30cc49b5dbc5"),
     productIds: ["lomon-sherpa-fleece-vest", "amazon-essentials-bootcut-jeans", "dreampairs-cowboy-boots"],
   },
   {
     id: "satin-midi-knit",
     name: "Satin Midi & Knit",
     description: "Cream satin midi skirt with chunky knit sweater and knee-high leather boots.",
-    image: u("photo-1544022613-e87ca75a784a"),
+    // Round 15: Pexels https://www.pexels.com/photo/model-in-a-white-wool-sweater-and-a-satin-black-slit-skirt-sitting-in-front-of-a-church-19169478/
+    // — woman in a white wool sweater with a black satin slit midi skirt and boots, seated
+    // by a stone church wall. CAVEAT: the skirt in the photo is BLACK satin while the
+    // catalogue skirt is cream — knit + satin midi + boots composition matches, colour does not.
+    image: px("19169478"),
     productIds: ["btfbm-satin-midi-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
   {
     id: "silver-sequin-soiree",
     name: "Silver Sequin Soirée",
     description: "Silver sequin slip dress with block-heel pumps and pearl drop earrings.",
-    image: u("photo-1519235106638-30cc49b5dbc5"),
+    // Round 15: Pexels https://www.pexels.com/photo/woman-sitting-on-edge-of-bed-3394252/
+    // — woman in a SILVER sequin dress with black heeled shoes, sitting at a party;
+    // silver sequin clearly visible.
+    image: px("3394252"),
     productIds: ["zara-sequin-midi-dress", "dreampairs-block-heel-pumps", "pavoi-pearl-drop-earrings"],
   },
   {
     id: "suede-mini-knit",
     name: "Suede Mini & Knit",
     description: "Burnt orange suede mini skirt with cream chunky knit sweater and knee-high leather boots.",
-    image: u("photo-1556821840-3a63f95609a7"),
+    // Round 15: Pexels https://www.pexels.com/photo/fashionable-woman-in-black-and-brown-outfit-walking-32498771/
+    // — woman in a black knit top with a brown mini skirt and knee-high black boots.
+    // CAVEAT: the skirt reads as smooth leather, not suede — brown mini + knit + boots
+    // composition matches, material does not.
+    image: px("32498771"),
     productIds: ["kate-kasin-suede-mini-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
 ];

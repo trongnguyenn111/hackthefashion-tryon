@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
 import Link from "next/link";
 import { LOOKS, OCCASIONS, getProduct, lookOccasions, lookTotal, type Occasion } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 import { AddWholeLookButton } from "@/components/CartButtons";
 import TryOnStudio from "@/components/TryOnStudio";
 
@@ -156,7 +157,7 @@ export default function LookbookPage() {
                   className="object-cover transition duration-700 group-hover:scale-105"
                 />
                 <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
-                  Look {String(i + 1).padStart(2, "0")} · {look.productIds.length} pieces
+                  Look {String(i + 1).padStart(2, "0")} · {look.productIds.length} {look.productIds.length === 1 ? "piece" : "pieces"}
                 </span>
               </div>
               <div className="flex flex-col p-6 sm:p-8">
@@ -188,7 +189,7 @@ export default function LookbookPage() {
                             {p.name}
                           </Link>
                           <p className="text-xs text-ink/55">
-                            ${p.price} · {p.fit}
+                            {formatPrice(p.price)} · {p.fit}
                           </p>
                         </div>
                         <Link
@@ -204,7 +205,7 @@ export default function LookbookPage() {
 
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-5">
                   <p className="text-sm text-ink/60">
-                    Whole look: <strong className="text-lg text-ink">${lookTotal(look)}</strong>
+                    Whole look: <strong className="text-lg text-ink">{formatPrice(lookTotal(look))}</strong>
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <button

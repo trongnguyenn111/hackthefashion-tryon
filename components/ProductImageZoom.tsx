@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import SafeImage from "@/components/SafeImage";
 import type { Product } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 /**
  * Product photo with click-to-zoom lightbox.
@@ -87,7 +88,7 @@ export default function ProductImageZoom({ product }: { product: Product }) {
             />
           </div>
           <p className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink/70 px-4 py-1.5 text-xs font-medium text-white">
-            {product.name} — ${product.price}
+            {product.name} — {formatPrice(product.price)}
           </p>
         </div>
       )}
