@@ -823,16 +823,16 @@ function focusResult() {
             <section className="rounded-3xl border border-ink/10 bg-white p-5">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">1</span>
-                <h3 className="text-sm font-semibold text-ink">Ảnh của bạn</h3>
-                <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">Bắt buộc</span>
+                <h3 className="text-sm font-semibold text-ink">Your photo</h3>
+                <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">Required</span>
               </div>
               <p className="mt-1 text-sm text-ink/60">
                 One adult, full-length, facing the camera, good light. Your photo is sent to the try-on
                 service only — never stored on this site.
               </p>
               <UploadButton
-                label={personPreview ? "Đổi ảnh" : "Tải ảnh của bạn lên"}
-                sublabel="JPEG hoặc PNG, tối đa 4 MB"
+                label={personPreview ? "Change photo" : "Upload your photo"}
+                sublabel="JPEG or PNG, max 4 MB"
                 preview={personPreview}
                 onClick={() => personInputRef.current?.click()}
               />
@@ -847,7 +847,7 @@ function focusResult() {
                 }}
               />
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="self-center text-xs text-ink/50">Không có ảnh? Dùng ảnh mẫu:</span>
+                <span className="self-center text-xs text-ink/50">No photo? Use a sample:</span>
                 {SAMPLE_PEOPLE.map((s) => (
                   <button
                     key={s.label}
@@ -872,8 +872,8 @@ function focusResult() {
               <section className="rounded-3xl border border-ink/10 bg-white p-5">
                 <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">2</span>
-                  <h3 className="text-sm font-semibold text-ink">Ảnh món đồ</h3>
-                  <span className="rounded-md border border-ink/20 px-2 py-0.5 text-xs font-semibold text-ink/60">Tùy chọn</span>
+                  <h3 className="text-sm font-semibold text-ink">Garment photo</h3>
+                  <span className="rounded-md border border-ink/20 px-2 py-0.5 text-xs font-semibold text-ink/60">Optional</span>
                 </div>
                 {preselected ? (
                   <div className="mt-3 flex items-center gap-3 rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
@@ -892,8 +892,8 @@ function focusResult() {
                     <UploadButton
                       id={`${idPrefix}own-garment`}
                       className="scroll-mt-28"
-                      label="Tải ảnh món đồ lên"
-                      sublabel="Đồ bạn có sẵn ở nhà — JPEG hoặc PNG, tối đa 4 MB"
+                      label="Upload a garment photo"
+                      sublabel="A garment you already own — JPEG or PNG, max 4 MB"
                       preview={null}
                       onClick={() => garmentInputRef.current?.click()}
                     />
@@ -968,7 +968,7 @@ function focusResult() {
             </div>
           ) : !preselected ? (
             <>
-              <p className="mt-3 text-sm font-semibold text-ink">Hoặc chọn đồ trong catalogue</p>
+              <p className="mt-3 text-sm font-semibold text-ink">Or pick from the catalogue</p>
               <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {PRODUCTS.map((p) => (
                   <button

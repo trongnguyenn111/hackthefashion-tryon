@@ -518,15 +518,27 @@ export function getProduct(id: string): Product | undefined {
 
 export const CATEGORIES: ("All" | Category)[] = ["All", "Tops", "Dresses", "Outerwear", "Bottoms", "Shoes", "Accessories"];
 
-// Sample shopper photos (public Unsplash portraits) for one-click demo try-ons.
+// Sample shopper photos for one-click demo try-ons. Round 19: both are
+// now FULL-LENGTH, front-facing, well-lit portraits on a plain background
+// (Pexels), replacing the old half-body Unsplash portraits — the studio's
+// own guidance asks for "one adult, full-length, facing the camera", and
+// the mock composite places garments by height fraction, so a full-length
+// photo makes tops/bottoms/shoes land on the right part of the body.
+// Viewed directly by the coordinator before choosing.
+// Alex: Pexels https://www.pexels.com/photo/8217535/ — man in a white tee,
+// black jeans and red sneakers, smiling, front-facing, plain light studio.
+// Maya: Pexels https://www.pexels.com/photo/40529589/ — woman in a white
+// shirt and black mini skirt, smiling, front-facing, white background.
+// Rejected: 7561443 (barefoot, wide framing), 31046827 (arms behind head),
+// 32325987 (dark floral dress, angled pose), 13568592 (bare midriff).
 export const SAMPLE_PEOPLE = [
   {
     label: "Sample — Alex",
-    url: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=900&q=80",
+    url: "https://images.pexels.com/photos/8217535/pexels-photo-8217535.jpeg?auto=compress&cs=tinysrgb&w=900",
   },
   {
     label: "Sample — Maya",
-    url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80",
+    url: "https://images.pexels.com/photos/40529589/pexels-photo-40529589.jpeg?auto=compress&cs=tinysrgb&w=900",
   },
 ];
 
