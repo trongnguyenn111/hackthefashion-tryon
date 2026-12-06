@@ -3,7 +3,8 @@
 // Products verified Dec 5, 2026 from real retail stores.
 // Prices are real store prices.
 // Ratings appear ONLY where verified; unverified items have no rating/reviews.
-// 17 demo items dropped due to lack of a real exact-item image URL.
+// 9 items still excluded (8 Shopee items blocked + N29 Akivide Fair Isle,
+// image↔brand not proven). 31 items in catalogue.
 
 export type Category = "Tops" | "Dresses" | "Outerwear" | "Bottoms" | "Shoes" | "Accessories";
 
@@ -368,6 +369,137 @@ export const PRODUCTS: Product[] = [
     colors: ["Brown"],
     sizes: ["XS", "S", "M", "L", "XL"],
   },
+  // --- Round 14B additions (8 verified products) ---
+  {
+    id: "zara-sequin-midi-dress",
+    name: "ZW Collection Sequinned Slip Dress",
+    brand: "Zara",
+    price: 105,
+    category: "Dresses",
+    image: "https://static.zara.net/assets/public/9918/1fcb/4f3b4992b8c6/56f89dbe857b/02609108808-a1/02609108808-a1.jpg?ts=1714665003899&w=1024",
+    blurb: "Silver sequin slip dress with thin spaghetti straps and a midi length — party-ready.",
+    fit: "True to size",
+    fabric: "Sequin",
+    colors: ["Silver"],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    // Original price 89,95 EUR at Zara Estonia, converted ≈$105 at ~1.17 (audit).
+    // Name follows the Zara listing ("sequinned slip dress") — the audit called it
+    // "Sequin Tulle Midi" but the photo shows no tulle layer, so the name follows
+    // the listing.
+  },
+  {
+    id: "zara-polka-dot-halter-midi-dress",
+    name: "Polka Dot Halter Midi Dress",
+    brand: "Zara",
+    price: 70,
+    category: "Dresses",
+    image: "https://static.zara.net/assets/public/58eb/e8b7/648749ce8522/c23cefad022e/01165169043-a1/01165169043-a1.jpg?ts=1787845625300&w=750&f=auto",
+    blurb: "Navy midi dress with white polka dots and a halter neckline.",
+    fit: "True to size",
+    fabric: "Lightweight woven",
+    colors: ["Navy / White"],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    // Original price 59,95 EUR, converted ≈$70.
+    // Fabric is described only as seen in the photo — no specific fibre claim.
+  },
+  {
+    id: "lomon-sherpa-fleece-vest",
+    name: "LOMON Fuzzy Sherpa Fleece Vest",
+    brand: "LOMON",
+    price: 32.99,
+    category: "Outerwear",
+    image: "https://m.media-amazon.com/images/I/71-EI9mf3dL._AC_SL1300_.jpg",
+    shopUrl: "https://www.amazon.com/dp/B0D7HQXR99",
+    blurb: "Fuzzy sherpa fleece vest with a full zip, high collar and side pockets.",
+    fit: "True to size",
+    fabric: "Sherpa fleece",
+    colors: ["Light Grey"],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    // Image↔SKU B0D7HQXR99 identity not proven via the DP page (Amazon CDN
+    // image, matched against the audit description).
+  },
+  {
+    id: "amazon-essentials-bootcut-jeans",
+    name: "Amazon Essentials Mid-Rise Slim Bootcut Jeans",
+    brand: "Amazon Essentials",
+    price: 20.9,
+    category: "Bottoms",
+    image: "https://m.media-amazon.com/images/I/81Hten6Gv9L.jpg",
+    shopUrl: "https://www.amazon.com/dp/B07RMLM4MR",
+    blurb: "Mid-rise stretchy slim bootcut jeans in a new dark wash, with 5 pockets and a button closure.",
+    fit: "True to size",
+    fabric: "Stretch denim",
+    colors: ["Dark Indigo"],
+    // Same-type item in the file is wide-leg-jeans (Bottoms, jeans) — sold
+    // in numeric waist sizes, not XS–XL.
+    sizes: ["26", "28", "30", "32", "34", "36"],
+  },
+  {
+    id: "btfbm-satin-midi-skirt",
+    name: "BTFBM Satin Midi Skirt with Pockets",
+    brand: "BTFBM",
+    price: 19.99,
+    category: "Bottoms",
+    image: "https://m.media-amazon.com/images/I/61ihmY2dukL._AC_SL3840_.jpg",
+    shopUrl: "https://www.amazon.com/dp/B0F13X61LR",
+    blurb: "High-waisted satin midi skirt with pockets and a front slit.",
+    fit: "True to size",
+    fabric: "Satin",
+    colors: ["Cream"],
+    sizes: ["XS", "S", "M", "L", "XL"],
+  },
+  {
+    id: "kate-kasin-suede-mini-skirt",
+    name: "Kate Kasin Suede Mini Pencil Skirt",
+    brand: "Kate Kasin",
+    price: 28.33,
+    category: "Bottoms",
+    image: "https://m.media-amazon.com/images/I/81a5LHfAOfL._AC_SL1000_.jpg",
+    blurb: "High-waisted suede mini pencil skirt in burnt orange with front patch pockets and button closure.",
+    fit: "True to size",
+    fabric: "Suede",
+    colors: ["Burnt Orange"],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    // NO shopUrl (audit has no ASIN). NOTE: the SL1000 image was already
+    // verified by eye by the coordinator (burnt-orange suede mini, 2 front
+    // patch pockets, 1 button) — use it as given. "Burnt Orange" has no colour
+    // family mapping — leave it unmapped, do NOT invent one.
+  },
+  {
+    id: "easyfox-knee-high-boots",
+    name: "Easyfox Knee High Boots",
+    brand: "Easyfox",
+    price: 69.05,
+    category: "Shoes",
+    image: "https://m.media-amazon.com/images/I/61eblW8-XoL._AC_SL1000_.jpg",
+    shopUrl: "https://www.amazon.com/dp/B0F8VMRBXG",
+    blurb: "Suede knee-high boots with a chunky block heel and side zip.",
+    fit: "True to size",
+    fabric: "Suede",
+    colors: ["Camel"],
+    sizes: ["5", "6", "7", "8", "9", "10"],
+    rating: 4.4,
+    reviews: 454,
+    // Rating 4.4★ / 454 reviews was verified on the Amazon DP page per the
+    // audit — it is kept.
+  },
+  {
+    id: "dreampairs-cowboy-boots",
+    name: "DREAM PAIRS Cowboy Knee High Boots",
+    brand: "DREAM PAIRS",
+    price: 41.98,
+    compareAt: 59.99,
+    category: "Shoes",
+    image: "https://cdn.apexwalkdreampairs.com/cdn/2269/2025/09/10/DREAM-PAIRS-Womens-Cowboy-Knee-High-Boots-Comfortable-Pull-On-Side-Zipper-Chunky-Heel-Embroidered-Western-Cowgirl-Boots-Retro-Tall-BootBrown-2078567-5995.jpg",
+    blurb: "Embroidered western cowboy boots, knee high, pull-on with side zipper, chunky heel and pointed toe.",
+    fit: "True to size",
+    fabric: "Faux leather",
+    colors: ["Brown"],
+    sizes: ["5", "6", "7", "8", "9", "10"],
+    // NO shopUrl (no verified Amazon DP link). NO rating — the 4.5★/1,497
+    // figure came only from search results, not the DP page, so it is dropped
+    // per the strict rule.
+  },
 ];
 
 export function getProduct(id: string): Product | undefined {
@@ -490,6 +622,42 @@ export const LOOKS: Look[] = [
     description: "Periwinkle sequin minidress with nude pumps.",
     image: u("photo-1566206054681-76c85c8e0d72"),
     productIds: ["blondie-nites-sequin-minidress", "dreampairs-block-heel-pumps"],
+  },
+  // --- Round 14B additions (5 new looks) ---
+  {
+    id: "polka-dot-date-night",
+    name: "Polka Dot Date Night",
+    description: "Polka dot halter midi dress with camel suede knee-high boots.",
+    image: u("photo-1519235106638-30cc49b5dbc5"),
+    productIds: ["zara-polka-dot-halter-midi-dress", "easyfox-knee-high-boots"],
+  },
+  {
+    id: "sherpa-denim-weekend",
+    name: "Sherpa & Denim Weekend",
+    description: "Sherpa fleece vest over bootcut jeans with embroidered cowboy boots.",
+    image: u("photo-1490481651871-ab68de25d43d"),
+    productIds: ["lomon-sherpa-fleece-vest", "amazon-essentials-bootcut-jeans", "dreampairs-cowboy-boots"],
+  },
+  {
+    id: "satin-midi-knit",
+    name: "Satin Midi & Knit",
+    description: "Cream satin midi skirt with chunky knit sweater and knee-high leather boots.",
+    image: u("photo-1544022613-e87ca75a784a"),
+    productIds: ["btfbm-satin-midi-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
+  },
+  {
+    id: "silver-sequin-soiree",
+    name: "Silver Sequin Soirée",
+    description: "Silver sequin slip dress with block-heel pumps and pearl drop earrings.",
+    image: u("photo-1519235106638-30cc49b5dbc5"),
+    productIds: ["zara-sequin-midi-dress", "dreampairs-block-heel-pumps", "pavoi-pearl-drop-earrings"],
+  },
+  {
+    id: "suede-mini-knit",
+    name: "Suede Mini & Knit",
+    description: "Burnt orange suede mini skirt with cream chunky knit sweater and knee-high leather boots.",
+    image: u("photo-1556821840-3a63f95609a7"),
+    productIds: ["kate-kasin-suede-mini-skirt", "cream-chunky-knit-sweater", "knee-high-leather-boots"],
   },
 ];
 

@@ -21,7 +21,7 @@ export interface ColorFamily {
 
 const FAMILY_DEFS: ColorFamily[] = [
   { id: "black", label: "Black", swatch: "#1c1917", names: ["Black"] },
-  { id: "white-cream", label: "White & Cream", swatch: "#f3ead8", names: ["White", "Cream", "Ivory"] },
+  { id: "white-cream", label: "White & Cream", swatch: "#f3ead8", names: ["White", "Cream", "Ivory", "Navy / White"] },
   { id: "beige", label: "Beige & Camel", swatch: "#c9ad85", names: ["Beige", "Camel", "Nude"] },
   { id: "brown", label: "Brown", swatch: "#5a3a24", names: ["Brown", "Chocolate", "Cognac", "Leopard"] },
   { id: "red", label: "Red", swatch: "#b3122e", names: ["Red", "Scarlet", "Cherry", "Burgundy"] },
@@ -32,7 +32,7 @@ const FAMILY_DEFS: ColorFamily[] = [
     id: "blue",
     label: "Blue",
     swatch: "#2c4a7a",
-    names: ["Blue", "Navy", "Indigo", "Periwinkle", "Dark Indigo", "Rinse", "Light Wash", "Mid Wash"],
+    names: ["Blue", "Navy", "Indigo", "Periwinkle", "Dark Indigo", "Rinse", "Light Wash", "Mid Wash", "Navy / White"],
   },
   { id: "purple", label: "Purple", swatch: "#5b2a86", names: ["Purple", "Royal Purple", "Lavender", "Violet"] },
   { id: "grey", label: "Grey", swatch: "#8a8d94", names: ["Grey", "Light Grey", "Charcoal", "Slate"] },

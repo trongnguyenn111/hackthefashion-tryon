@@ -159,7 +159,9 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
                 rel="noopener noreferrer"
                 className="font-medium text-accent hover:underline"
               >
-                See the real Shopee listing this price comes from ↗
+                {product.shopUrl.includes("shopee.vn")
+                  ? "See the real Shopee listing this price comes from ↗"
+                  : "See the real store listing this price comes from ↗"}
               </a>
             </p>
           )}
