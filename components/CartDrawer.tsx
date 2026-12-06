@@ -6,6 +6,7 @@ import Link from "next/link";
 import { FREE_SHIPPING_THRESHOLD, useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { complementaryFor, getProduct } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 /**
  * Cart drawer + demo checkout. No payment is taken: checkout is a demo
@@ -157,12 +158,12 @@ export default function CartDrawer() {
             </label>
             {formError && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">{formError}</p>}
             <div className="mt-4 rounded-2xl bg-cream p-4 text-sm ring-1 ring-ink/10">
-              <p className="flex justify-between"><span className="text-ink/60">Items ({count})</span><span className="font-semibold text-ink">${subtotal}</span></p>
-              <p className="mt-1 flex justify-between"><span className="text-ink/60">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : `$${shipping}`}</span></p>
-              <p className="mt-2 flex justify-between border-t border-ink/10 pt-2 text-base"><span className="font-semibold text-ink">Total</span><span className="font-bold text-ink">${total}</span></p>
+              <p className="flex justify-between"><span className="text-ink/60">Items ({count})</span><span className="font-semibold text-ink">{formatPrice(subtotal)}</span></p>
+              <p className="mt-1 flex justify-between"><span className="text-ink/60">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : formatPrice(shipping)}</span></p>
+              <p className="mt-2 flex justify-between border-t border-ink/10 pt-2 text-base"><span className="font-semibold text-ink">Total</span><span className="font-bold text-ink">{formatPrice(total)}</span></p>
             </div>
             <button type="button" onClick={placeDemoOrder} className="mt-4 w-full rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-white hover:bg-accent">
-              Place demo order — ${total}
+              Place demo order — {formatPrice(total)}
             </button>
             <button type="button" onClick={() => setStep("cart")} className="mt-2 w-full rounded-full px-6 py-2 text-sm font-medium text-ink/70 hover:text-ink">
               ← Back to cart
@@ -186,7 +187,7 @@ export default function CartDrawer() {
                 </p>
               ) : (
                 <p className="text-xs font-medium text-ink/70">
-                  Add <strong className="text-ink">${FREE_SHIPPING_THRESHOLD - subtotal}</strong> more
+                  Add <strong className="text-ink">{formatPrice(FREE_SHIPPING_THRESHOLD - subtotal)}</strong> more
                   for FREE shipping (demo)
                 </p>
               )}
@@ -230,7 +231,7 @@ export default function CartDrawer() {
                           ))}
                         </select>
                       </label>
-                      <span>· ${l.product.price} each</span>
+                      <span>· {formatPrice(l.product.price)} each</span>
                     </p>
                     <div className="mt-2 flex items-center gap-2">
                       <button type="button" aria-label="Decrease quantity" onClick={() => setQty(l.productId, l.size, l.qty - 1)} className="h-7 w-7 rounded-full ring-1 ring-ink/20 text-sm hover:ring-ink">−</button>
@@ -244,7 +245,7 @@ export default function CartDrawer() {
                       </button>
                     </div>
                   </div>
-                  <p className="text-sm font-bold text-ink">${l.lineTotal}</p>
+                  <p className="text-sm font-bold text-ink">{formatPrice(l.lineTotal)}</p>
                 </li>
               ))}
             </ul>
@@ -282,26 +283,26 @@ export default function CartDrawer() {
                           >
                             {u.name}
                           </Link>
-                          <p className="text-xs text-ink/55">${u.price}</p>
+                          <p className="text-xs text-ink/55">{formatPrice(u.price)}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => addItem(u.product)}
                           className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent"
                         >
-                          Add — ${u.price}
+                          Add — {formatPrice(u.price)}
                         </button>
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-              <p className="flex justify-between text-sm"><span className="text-ink/60">Subtotal</span><span className="font-bold text-lg text-ink">${subtotal}</span></p>
-              <p className="mt-1 flex justify-between text-sm"><span className="text-ink/60">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : `$${shipping}`}</span></p>
-              <p className="mt-1 flex justify-between border-t border-ink/10 pt-2 text-base"><span className="font-semibold text-ink">Total</span><span className="font-bold text-lg text-ink">${total}</span></p>
+              <p className="flex justify-between text-sm"><span className="text-ink/60">Subtotal</span><span className="font-bold text-lg text-ink">{formatPrice(subtotal)}</span></p>
+              <p className="mt-1 flex justify-between text-sm"><span className="text-ink/60">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : formatPrice(shipping)}</span></p>
+              <p className="mt-1 flex justify-between border-t border-ink/10 pt-2 text-base"><span className="font-semibold text-ink">Total</span><span className="font-bold text-lg text-ink">{formatPrice(total)}</span></p>
               <p className="mt-1 text-xs text-ink/45">Demo checkout — no payment, no card, nothing shipped.</p>
               <button type="button" onClick={startCheckout} className="mt-3 w-full rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-white hover:bg-accent">
-                Checkout (demo) — ${total}
+                Checkout (demo) — {formatPrice(total)}
               </button>
               <button type="button" onClick={clear} className="mt-2 w-full rounded-full px-6 py-2 text-xs font-medium text-ink/60 hover:text-ink">
                 Clear cart

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
 import BeforeAfter from "@/components/BeforeAfter";
 import { PRODUCTS, SAMPLE_PEOPLE, type Product } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 import { getStoredSamplePhoto, setStoredSamplePhoto, clearStoredSamplePhoto } from "@/lib/personPhoto";
 import SizePills from "@/components/SizePills";
 import { defaultSizeFor, useCart } from "@/lib/cart";
@@ -882,7 +883,7 @@ function focusResult() {
                     <div>
                       <p className="text-sm font-semibold text-ink">{preselected.name}</p>
                       <p className="text-sm text-ink/60">
-                        ${preselected.price} · {preselected.fit}
+                        {formatPrice(preselected.price)} · {preselected.fit}
                       </p>
                     </div>
                   </div>
@@ -947,7 +948,7 @@ function focusResult() {
                         {i + 1}. {p.name}
                       </span>
                       <span className="block text-xs text-ink/55">
-                        ${p.price} · {p.fit}
+                        {formatPrice(p.price)} · {p.fit}
                       </span>
                     </span>
                     <span
@@ -974,7 +975,7 @@ function focusResult() {
                     key={p.id}
                     type="button"
                     aria-pressed={garment?.id === p.id}
-                    aria-label={`Select ${p.name}, $${p.price}`}
+                    aria-label={`Select ${p.name}, ${formatPrice(p.price)}`}
                     onClick={() => {
                       setGarment(p);
                       setSizeChoice(null);
@@ -999,7 +1000,7 @@ function focusResult() {
                     </div>
                     <div className="bg-white px-2 py-1.5">
                       <p className="truncate text-[11px] font-medium text-ink">{p.name}</p>
-                      <p className="text-[11px] text-ink/55">${p.price}</p>
+                      <p className="text-[11px] text-ink/55">{formatPrice(p.price)}</p>
                     </div>
                   </button>
                 ))}
@@ -1272,7 +1273,7 @@ function focusResult() {
                           onClick={() => addItem(garment, activeSize)}
                           className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
                         >
-                          Add to cart — Size {activeSize} · ${garment.price}
+                          Add to cart — Size {activeSize} · {formatPrice(garment.price)}
                         </button>
                       </>
                     )}

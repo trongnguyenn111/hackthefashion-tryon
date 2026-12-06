@@ -6,6 +6,7 @@ import { WishlistButton } from "@/components/WishlistButton";
 import SizePills from "@/components/SizePills";
 import { defaultSizeFor, useCart } from "@/lib/cart";
 import type { Product } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 /**
  * Product buy box + sticky quick-buy bar.
@@ -81,7 +82,7 @@ export default function ProductBuy({ product }: { product: Product }) {
               onClick={handleAdd}
               className="mt-3 w-full rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-ink"
             >
-              {added ? "✓ Added to cart" : `Add to cart — $${product.price}`}
+              {added ? "✓ Added to cart" : `Add to cart — ${formatPrice(product.price)}`}
             </button>
           </div>
           <WishlistButton productId={product.id} productName={product.name} />
@@ -101,8 +102,8 @@ export default function ProductBuy({ product }: { product: Product }) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">{product.name}</p>
               <p className="text-xs text-ink/60">
-                ${product.price}
-                {product.compareAt && <span className="ml-1 line-through">${product.compareAt}</span>}
+                {formatPrice(product.price)}
+                {product.compareAt && <span className="ml-1 line-through">{formatPrice(product.compareAt)}</span>}
               </p>
             </div>
             <label className="sr-only" htmlFor={`size-bar-${product.id}`}>
@@ -126,7 +127,7 @@ export default function ProductBuy({ product }: { product: Product }) {
               onClick={handleAdd}
               className="shrink-0 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink"
             >
-              {added ? "✓ Added" : `Add — $${product.price}`}
+              {added ? "✓ Added" : `Add — ${formatPrice(product.price)}`}
             </button>
             <button
               type="button"

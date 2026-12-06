@@ -5,6 +5,7 @@ import SafeImage from "@/components/SafeImage";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
 import { colorHex } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 import { QuickAddButton } from "@/components/CartButtons";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useCompare } from "@/lib/compare";
@@ -47,9 +48,9 @@ export default function ProductCard({ product }: { product: Product }) {
             </Link>
           </div>
           <p className="whitespace-nowrap text-sm font-bold text-ink">
-            ${product.price}
+            {formatPrice(product.price)}
             {product.compareAt && (
-              <span className="ml-1 text-xs font-normal text-ink/45 line-through">${product.compareAt}</span>
+              <span className="ml-1 text-xs font-normal text-ink/45 line-through">{formatPrice(product.compareAt)}</span>
             )}
           </p>
         </div>

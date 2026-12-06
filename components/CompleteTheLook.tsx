@@ -13,6 +13,7 @@ import {
   lookTotal,
   type Product,
 } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 export default function CompleteTheLook({ product }: { product: Product }) {
   const [tryLookId, setTryLookId] = useState<string | null>(null);
@@ -205,7 +206,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
                                 {p.name}
                               </span>
                               <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink/55">
-                                <span>${p.price}</span>
+                                <span>{formatPrice(p.price)}</span>
                                 {isCurrent && (
                                   <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
                                     This piece
@@ -223,7 +224,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
                     <div className="border-t border-ink/10 pt-4">
                       <p className="flex items-baseline justify-between text-sm text-ink/60">
                         <span>Whole look: </span>
-                        <strong className="text-lg font-bold text-ink">${total}</strong>
+                        <strong className="text-lg font-bold text-ink">{formatPrice(total)}</strong>
                       </p>
                       <div className="mt-3 flex flex-col gap-2">
                         <button

@@ -4,6 +4,7 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import { useCompare } from "@/lib/compare";
 import { colorHex, occasionsFor } from "@/lib/products";
+import { formatPrice } from "@/lib/formatPrice";
 
 export default function ComparePage() {
   const { products, count, remove, clear } = useCompare();
@@ -136,13 +137,13 @@ export default function ComparePage() {
                     className={`p-4 ${isBestPrice ? "bg-emerald-50/60" : ""}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-bold text-ink">${p.price}</span>
+                      <span className="text-base font-bold text-ink">{formatPrice(p.price)}</span>
                       {p.compareAt && (
-                        <span className="text-xs text-ink/45 line-through">${p.compareAt}</span>
+                        <span className="text-xs text-ink/45 line-through">{formatPrice(p.compareAt)}</span>
                       )}
                       {savings > 0 && (
                         <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
-                          Save ${savings}
+                          Save {formatPrice(savings)}
                         </span>
                       )}
                       {isBestPrice && (
