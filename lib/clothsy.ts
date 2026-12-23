@@ -23,7 +23,10 @@
 // extractResultUrl / normaliseStatus — but a shape we never imagined will
 // still fail loudly (and safely) instead of silently returning nothing.
 
+import { isSafeUpstreamHttpsUrl } from "./tryonApiSecurity";
+
 const BASE_URL = "https://api.clothsyai.fabricvton.com/api/v1";
+const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
 export function getApiKey(): string | null {
   const key = process.env.CLOTHSY_API_KEY;
@@ -44,23 +47,33 @@ export class ClothsyApiError extends Error {
   }
 }
 
-/** Log a Clothsy failure server-side: HTTP status + a short body snippet. Never logs the key. */
-function logClothsyError(context: string, status: number, bodyText: string) {
-  console.error(`[clothsy] ${context} failed: HTTP ${status} — ${bodyText.slice(0, 500)}`);
+/**
+ * Log a Clothsy failure server-side: context + HTTP status + error code
+ * only. Upstream bodies are never logged — they can carry personal result
+ * URLs — and neither is the API key.
+ */
+function logClothsyError(context: string, status: number, code: string) {
+  console.error(`[clothsy] ${context} failed: HTTP ${status} (${code})`);
+}
+
+/** Shape-only log for unexpected payloads: top-level keys, never values. */
+function logUnexpectedShape(context: string, data: unknown) {
+  const keys = data && typeof data === "object" ? Object.keys(data).join(",") : typeof data;
+  console.error(`[clothsy] ${context}: unexpected response shape (keys: ${keys})`);
 }
 
 async function parseError(res: Response, context: string): Promise<ClothsyApiError> {
   const raw = await res.text().catch(() => "");
-  logClothsyError(context, res.status, raw);
   let body: { error?: string; code?: string; message?: string } = {};
   try {
     body = JSON.parse(raw) as typeof body;
   } catch {
     // non-JSON error body
   }
-  const code = body.code ?? "UNKNOWN";
-  const message = body.error ?? body.message ?? `Clothsy API error (HTTP ${res.status})`;
-  return new ClothsyApiError(res.status, code, message);
+  const code = typeof body.code === "string" && /^[A-Z0-9_]{1,64}$/.test(body.code) ? body.code : "UNKNOWN";
+  logClothsyError(context, res.status, code);
+  // Upstream wording stays server-side; shoppers get friendlyErrorMessage.
+  return new ClothsyApiError(res.status, code, `Clothsy API error (HTTP ${res.status})`);
 }
 
 /** Idempotency-Key for POST /tryons (docs: 8–128 chars). A UUID is 36 chars. */
@@ -108,12 +121,17 @@ export function extractId(data: unknown): string | null {
   );
 }
 
-/** Extract a result image URL from camelCase / snake_case / nested shapes. */
+/**
+ * Extract a result image URL from camelCase / snake_case / nested shapes.
+ * Only a credential-free https URL is accepted — anything else (javascript:,
+ * data:, http:, embedded credentials) is treated as no result, so an
+ * unexpected upstream payload can never become a link/img src in the browser.
+ */
 export function extractResultUrl(data: unknown): string | null {
   const d = asRecord(data);
   if (!d) return null;
   const nested = asRecord(d.data);
-  return pickString(
+  const candidate = pickString(
     d.resultUrl,
     d.result_url,
     d.outputUrl,
@@ -129,6 +147,7 @@ export function extractResultUrl(data: unknown): string | null {
     nested?.image_url,
     nested?.url,
   );
+  return isSafeUpstreamHttpsUrl(candidate) ? candidate : null;
 }
 
 /** Normalise status words: "completed"/"done" → "success", "error" → "failed", "processing" → "pending". */
@@ -163,7 +182,7 @@ function parseTryOnPayload(data: unknown): TryOnResult {
   // Unknown / missing status: if there is a result URL, treat it as success
   // (some APIs return the image with no status field); otherwise fail loudly.
   if (resultUrl) return { id, status: "success", resultUrl, message };
-  console.error("[clothsy] unexpected try-on response shape:", JSON.stringify(data).slice(0, 500));
+  logUnexpectedShape("parseTryOnPayload", data);
   return { id, status: "failed", resultUrl: null, message: "Unexpected Clothsy response shape." };
 }
 
@@ -183,7 +202,7 @@ function requireKey(): string {
  * so the whole POST /api/tryon stays well under the 60 s function limit.
  */
 export async function uploadImage(
-  bytes: ArrayBuffer,
+  bytes: Uint8Array,
   contentType: string,
   filename: string,
   timeoutMs = 20_000,
@@ -191,7 +210,7 @@ export async function uploadImage(
   const key = requireKey();
 
   const form = new FormData();
-  form.append("file", new Blob([bytes], { type: contentType }), filename);
+  form.append("file", new Blob([bytes as BlobPart], { type: contentType }), filename);
 
   let res: Response;
   try {
@@ -206,14 +225,14 @@ export async function uploadImage(
       console.error(`[clothsy] uploadImage timed out after ${timeoutMs} ms`);
       throw new ClothsyApiError(504, "UPLOAD_TIMEOUT", "Uploading the photo to Clothsy timed out. Please try again.");
     }
-    console.error("[clothsy] uploadImage network error:", err);
+    console.error("[clothsy] uploadImage network error:", err instanceof Error ? err.name : typeof err);
     throw err;
   }
   if (!res.ok) throw await parseError(res, "uploadImage");
   const data: unknown = await res.json().catch(() => null);
   const id = extractId(data);
-  if (!id) {
-    console.error("[clothsy] uploadImage: unexpected response shape:", JSON.stringify(data).slice(0, 500));
+  if (!id || !SAFE_ID_RE.test(id)) {
+    logUnexpectedShape("uploadImage", data);
     throw new ClothsyApiError(0, "UNEXPECTED_RESPONSE", "Clothsy returned an unexpected response for the image upload.");
   }
   return id;
@@ -258,14 +277,14 @@ export async function startTryOn(input: TryOnInput, timeoutMs = 15_000): Promise
         "The try-on service took too long to accept the request. Please wait a minute before trying again.",
       );
     }
-    console.error("[clothsy] startTryOn network error:", err);
+    console.error("[clothsy] startTryOn network error:", err instanceof Error ? err.name : typeof err);
     throw err;
   }
   if (!res.ok) throw await parseError(res, "startTryOn");
   const data: unknown = await res.json().catch(() => null);
   const id = extractId(data);
-  if (!id) {
-    console.error("[clothsy] startTryOn: no try-on id in response:", JSON.stringify(data).slice(0, 500));
+  if (!id || !SAFE_ID_RE.test(id)) {
+    logUnexpectedShape("startTryOn", data);
     throw new ClothsyApiError(0, "UNEXPECTED_RESPONSE", "Clothsy accepted the try-on but returned no id to track it.");
   }
   return id;
@@ -290,23 +309,25 @@ export async function getTryOnStatus(id: string, timeoutMs = 10_000): Promise<Tr
       console.error(`[clothsy] getTryOnStatus(${id}) timed out after ${timeoutMs} ms`);
       throw new ClothsyApiError(504, "STATUS_TIMEOUT", "Checking the try-on status timed out — please check again in a few seconds.");
     }
-    console.error(`[clothsy] getTryOnStatus(${id}) network error:`, err);
+    console.error(`[clothsy] getTryOnStatus(${id}) network error:`, err instanceof Error ? err.name : typeof err);
     throw err;
   }
   if (!res.ok) throw await parseError(res, `getTryOnStatus(${id})`);
   const data: unknown = await res.json().catch(() => null);
   const parsed = parseTryOnPayload(data);
   if (parsed.status === "failed") {
-    // Log every failed try-on (with Clothsy's own wording) for debugging.
-    console.error(`[clothsy] try-on ${id} failed:`, JSON.stringify(data).slice(0, 500));
+    console.error(`[clothsy] try-on ${id} failed (code: ${parsed.message && /^[A-Z0-9_]{1,64}$/.test(parsed.message) ? parsed.message : "unknown"})`);
   } else if (parsed.status === "success" && !parsed.resultUrl) {
-    console.error(`[clothsy] try-on ${id} success without a result URL:`, JSON.stringify(data).slice(0, 500));
+    logUnexpectedShape(`getTryOnStatus(${id}) success without a safe result URL`, data);
   }
   return { ...parsed, id: parsed.id || id };
 }
 
-/** Friendly, shopper-facing message for a Clothsy error code. */
-export function friendlyErrorMessage(code: string, fallback: string): string {
+/**
+ * Friendly, shopper-facing message for a known Clothsy error code, or null
+ * for an unknown code. Raw upstream wording is never shown to shoppers.
+ */
+export function friendlyFailureReason(code: string): string | null {
   switch (code) {
     case "NO_API_KEY":
       return "Demo mode is on because no Clothsy API key is configured yet. Add CLOTHSY_API_KEY to go live.";
@@ -329,6 +350,14 @@ export function friendlyErrorMessage(code: string, fallback: string): string {
     case "UNEXPECTED_RESPONSE":
       return "Clothsy answered in a format we didn't expect. The shop owner has been notified via the server logs.";
     default:
-      return fallback;
+      return null;
   }
+}
+
+/** Friendly message for any error; unknown codes get a generic line. */
+export function friendlyErrorMessage(code: string): string {
+  return (
+    friendlyFailureReason(code) ??
+    "The try-on service returned an unexpected error. Please try again in a few minutes."
+  );
 }

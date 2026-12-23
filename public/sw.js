@@ -5,7 +5,10 @@
  *   - Same-origin static shell assets (/_next/static/*, icons, manifest).
  *   - Same-origin page HTML you have already visited (network-first), so
  *     the catalogue text/prices can reopen offline, plus /offline as the
- *     fallback for pages never visited.
+ *     fallback for pages never visited. Navigations with a query string
+ *     (shared wishlist ids, shop searches) and the personal pages
+ *     (/my-tryons, /wishlist, /compare) are NEVER stored, so a shared
+ *     link or search cannot linger in Cache Storage on a shared device.
  *
  * What is NEVER cached (privacy + honesty):
  *   - /api/* — AI try-on needs the network; it is never served from cache
@@ -22,7 +25,7 @@
  * Bump CACHE_VERSION whenever this file's caching behaviour changes;
  * old caches are deleted on activate.
  */
-const CACHE_VERSION = "vt-shell-v1";
+const CACHE_VERSION = "vt-shell-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 
@@ -88,11 +91,18 @@ async function cacheFirst(request) {
 }
 
 /** Network-first for pages: fresh when online, cached shell when offline. */
+const PERSONAL_PATHS = new Set(["/my-tryons", "/wishlist", "/compare"]);
+
+function isCacheablePage(url) {
+  return !url.search && !PERSONAL_PATHS.has(url.pathname);
+}
+
 async function networkFirstPage(request) {
   const cache = await caches.open(PAGES_CACHE);
+  const url = new URL(request.url);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+    if (response.ok && isCacheablePage(url)) cache.put(request, response.clone());
     return response;
   } catch {
     const cached = await cache.match(request, { ignoreSearch: true });

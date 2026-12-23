@@ -56,7 +56,12 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
  * - Uses Web Share API when available, falling back to copying the share text + link.
  */
 export async function shareTryOnResult(input: ShareTryOnInput): Promise<ShareTryOnResult> {
-  const name = input.productName.trim() || "Velvet & Thread garment";
+  const name =
+    input.productName
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 140) || "Velvet & Thread garment";
 
   if (input.mode === "live") {
     if (input.expired || !isSafeHttpsUrl(input.liveResultUrl)) {

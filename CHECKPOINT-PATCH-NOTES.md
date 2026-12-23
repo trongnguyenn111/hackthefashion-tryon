@@ -1080,3 +1080,120 @@ Local production server (`next start -p 3145`, no key, stopped afterwards):
 - Pre-existing dirty files (`RESOURCES.md`,
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
+
+### TryOn r15 — security / privacy verification pass (Dec 24, 2026, Muse Spark)
+
+No commit / push / deploy in this pass; no Clothsy call, no credit spent
+(local production server ran with no `CLOTHSY_API_KEY`, mock mode only).
+No catalogue data was added or changed.
+
+#### Audit findings (baseline, proven against the r14 build before fixing)
+- **Arbitrary image URLs accepted:** `POST /api/tryon` only checked
+  `https:`. A cross-origin POST (`Origin: https://evil.example`) with
+  `personImageUrl=https://127.0.0.1:9/private.jpg` and an arbitrary
+  garment URL returned `200` and echoed both URLs — in live mode they
+  would have been handed to Clothsy to fetch (SSRF / credit abuse), and
+  a cross-site form could spend credits from a visitor's browser.
+- **Declared MIME type trusted:** a text file (`<script>…`) sent as
+  `image/jpeg` was accepted and echoed as `data:image/jpeg;base64,…`.
+- **No security headers** on pages (no CSP/nosniff/frame/referrer/
+  permissions/COOP/HSTS) and `X-Powered-By: Next.js` was exposed; API
+  answers had no `Cache-Control` (the mock answer echoes the shopper's
+  photo as a data URL).
+- **Rate-limit IP spoofable:** the first `x-forwarded-for` entry (client-
+  claimed) keyed the per-IP budget, so rotating it reset the limit.
+- **Metadata / filename leakage:** uploaded JPEG/PNG bytes (EXIF GPS,
+  PNG text chunks) were forwarded untouched to Clothsy (live) or echoed
+  (mock); the custom-garment filename became the try-on `title` sent to
+  Clothsy and saved in history. Upstream Clothsy error wording was echoed
+  to shoppers and upstream bodies (which can carry result URLs) were
+  logged; the upstream `resultUrl` was not validated before becoming a
+  browser link/img src.
+- **localStorage tamper surface:** cart quantities were uncapped and
+  duplicate lines unmerged, wishlist/recent ids unvalidated/undeduped,
+  the review "helpful" count displayed any stored number, and
+  cart/wishlist/compare `setItem` was not quota-safe (private-mode throw).
+- **Share links:** wishlist `?ids=` decoding kept bidi/format characters
+  (display spoofing in the Unavailable card) and truncated after dedupe
+  (duplicate rendered ids); shared/recorded names were unsanitised.
+- **Service worker** cached every visited navigation, including
+  `/wishlist?ids=…` share links, shop searches and the personal pages,
+  leaving them in Cache Storage on a shared device.
+- Already sound (verified, unchanged): key server-only (no
+  `NEXT_PUBLIC_*`, only `.env.example` tracked, no cookies), consent gate,
+  status-id regex + `encodeURIComponent`, try-on history sanitiser
+  (https-only URLs, thumbnail cap, 24 h expiry pruning), ids-only wishlist
+  sharing, `rel="noopener noreferrer"` on external links, JSON-LD `<`
+  escaping, exact-host image optimizer allowlist.
+
+#### What changed
+- **`lib/tryonApiSecurity.ts` (new):** exact allowlists for sample-person
+  and catalogue-garment image URLs; JPEG/PNG magic-byte sniffing; EXIF
+  (JPEG APP1/COM) and PNG eXIf/tEXt/iTXt/zTXt stripping; credential-free
+  https validation for upstream URLs; proxy-IP extraction (`x-real-ip`,
+  else last `x-forwarded-for`); cross-origin POST detection
+  (Origin/Sec-Fetch-Site); control/bidi text sanitising.
+- **`app/api/tryon/route.ts`:** cross-site POST → `403`; body > 8.5 MB →
+  `413` from Content-Length before parsing; URL allowlists; sniffed type
+  is authoritative; metadata stripped; fixed `person.jpg`/`garment.png`
+  upload names; every answer `Cache-Control: no-store`; only known
+  Clothsy error codes translated for shoppers.
+- **`lib/clothsy.ts`:** upstream `resultUrl` must be credential-free
+  https, ids must match the safe pattern; logs carry context/status/code
+  or payload keys only — never bodies, result URLs, or the key.
+- **`next.config.ts`:** CSP (`default-src 'self'`, https/data/blob images,
+  `connect-src 'self'`, `object-src/frame-src 'none'`,
+  `frame-ancestors 'none'`, `base-uri/form-action 'self'`; dev-only
+  `'unsafe-eval'` + `ws:` for HMR), `nosniff`, `X-Frame-Options: DENY`,
+  referrer/permissions/COOP, production HSTS, `poweredByHeader: false`;
+  `/api/*` gets `no-store` + `default-src 'none'; sandbox`. Static
+  prerendering is kept, so script/style retain `'unsafe-inline'` (a nonce
+  CSP would force dynamic rendering of every route per the Next CSP guide).
+- **localStorage:** cart qty capped at 99/line with duplicate merge and a
+  line cap; wishlist/recent ids validated against the catalogue and
+  deduped; helpful count only accepts base+1; cart/wishlist/compare
+  writes are quota-safe.
+- **Share:** bidi/control stripping + truncate-before-dedupe in wishlist
+  share decoding; shared/recorded names sanitised and capped.
+- **`public/sw.js`:** cache version `vt-shell-v2` (purges v1 on activate);
+  query-string navigations and `/my-tryons`/`/wishlist`/`/compare` are
+  never stored. **`components/TryOnStudio.tsx`:** custom garment title is
+  the fixed "Custom garment", never the filename.
+
+#### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result |
+| --- | --- | --- |
+| Unit assertions | `npx tsc` the pure modules to /tmp, node assert script | Pass — 42 assertions (allowlists, sniffing, EXIF/PNG strip, upstream URL, IP extraction, cross-origin, friendly errors, share decode) |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) |
+| Production build | `npm run build` (Next.js 16.5.0, no `CLOTHSY_API_KEY`) | Pass — all routes prerendered |
+| SW syntax | `node --check public/sw.js` | Pass |
+
+Local production server (`next start -p 3156`, no key, stopped afterwards):
+- `/` → `200` (266,544B) with the full CSP + nosniff/frame/referrer/
+  permissions/COOP/HSTS headers and no `X-Powered-By`; `/shop`, `/faq`,
+  `/my-tryons`, `/wishlist`, product page → `200`.
+- `/api/tryon` → `200` `{"mode":"mock","hasKey":false}` with
+  `Cache-Control: no-store` and `Content-Security-Policy: default-src 'none'; sandbox`.
+- Cross-origin POST → `403`; private-IP person URL → `400`; arbitrary
+  garment URL → `400`; spoofed JPEG (text bytes) → `400`; missing consent
+  → `400`; 9 MB body → `413`.
+- Valid sample + catalogue mock POST → `200` with `no-store`; EXIF JPEG
+  upload (declared `image/png`) → `200`, echoed as `image/jpeg` with the
+  GPS payload absent and JFIF retained.
+- Rate limit: 11 parallel valid mock POSTs rotating the first
+  `x-forwarded-for` entry with a fixed proxy entry → 10× `200` + 1× `429`.
+- `/sw.js` → `200`, `no-cache` + `Service-Worker-Allowed: /`, v2 cache.
+
+#### Not yet measured
+- **Real browser tap-through** under the new CSP (hydration, image
+  optimizer, share sheet, SW v2 activation/purge, iPhone Safari) was not
+  run in this environment — verified by unit assertions + build + curl
+  only. A visual pass on a real device is still owed before deploy.
+- **Live Clothsy try-on:** intentionally not invoked; upstream URL/id
+  validation is unit-tested against crafted payloads, not the real API.
+- **Rate limiting** remains in-memory per instance (documented in route);
+  a production shop would still want a shared store (Upstash/Vercel KV).
+- Pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.

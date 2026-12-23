@@ -53,7 +53,12 @@ export function CompareProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hydrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    } catch {
+      // Storage full/blocked (private mode): compare still works this visit.
+    }
   }, [ids, hydrated]);
 
   const toggle = useCallback(

@@ -15,6 +15,10 @@ export interface CartLine extends CartItem {
 }
 
 const STORAGE_KEY = "vt-cart-v1";
+/** Per-line quantity cap: a tampered localStorage value must not be able
+ * to inflate totals (or render an unbounded cart) on the next visit. */
+export const MAX_CART_QTY = 99;
+const MAX_CART_LINES = 200;
 
 /**
  * Free-shipping rule for the demo shop (goal-gradient pattern: the cart shows
@@ -60,19 +64,34 @@ function loadInitial(): CartItem[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((i): i is CartItem => {
-      if (!i || typeof i !== "object") return false;
+    const byKey = new Map<string, CartItem>();
+    for (const i of parsed) {
+      if (!i || typeof i !== "object") continue;
       const item = i as Partial<CartItem>;
       const p = typeof item.productId === "string" ? getProduct(item.productId) : undefined;
-      return Boolean(
-        p &&
-          typeof item.size === "string" &&
-          p.sizes.includes(item.size) &&
-          typeof item.qty === "number" &&
-          Number.isInteger(item.qty) &&
-          item.qty > 0,
-      );
-    });
+      if (
+        !p ||
+        typeof item.size !== "string" ||
+        !p.sizes.includes(item.size) ||
+        typeof item.qty !== "number" ||
+        !Number.isInteger(item.qty) ||
+        item.qty <= 0
+      ) {
+        continue;
+      }
+      const key = `${item.productId}\u0000${item.size}`;
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.qty = Math.min(MAX_CART_QTY, existing.qty + item.qty);
+      } else if (byKey.size < MAX_CART_LINES) {
+        byKey.set(key, {
+          productId: item.productId as string,
+          size: item.size,
+          qty: Math.min(MAX_CART_QTY, item.qty),
+        });
+      }
+    }
+    return [...byKey.values()];
   } catch {
     return [];
   }
@@ -94,7 +113,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hydrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Storage full/blocked (private mode): cart still works this visit.
+    }
   }, [items, hydrated]);
 
   const addItem = useCallback((product: Product, size?: string) => {
@@ -103,7 +127,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const i = prev.findIndex((x) => x.productId === product.id && x.size === s);
       if (i >= 0) {
         const next = [...prev];
-        next[i] = { ...next[i], qty: next[i].qty + 1 };
+        next[i] = { ...next[i], qty: Math.min(MAX_CART_QTY, next[i].qty + 1) };
         return next;
       }
       return [...prev, { productId: product.id, size: s, qty: 1 }];
@@ -137,7 +161,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return prev
           .filter((x) => !(x.productId === productId && x.size === oldSize))
           .map((x) =>
-            x.productId === productId && x.size === newSize ? { ...x, qty: x.qty + line.qty } : x,
+            x.productId === productId && x.size === newSize
+              ? { ...x, qty: Math.min(MAX_CART_QTY, x.qty + line.qty) }
+              : x,
           );
       }
       // Replace in place — the line keeps its position in the cart.
@@ -149,9 +175,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const setQty = useCallback((productId: string, size: string, qty: number) => {
     setItems((prev) =>
-      qty <= 0
+      !Number.isFinite(qty) || qty <= 0
         ? prev.filter((x) => !(x.productId === productId && x.size === size))
-        : prev.map((x) => (x.productId === productId && x.size === size ? { ...x, qty } : x)),
+        : prev.map((x) =>
+            x.productId === productId && x.size === size
+              ? { ...x, qty: Math.min(MAX_CART_QTY, Math.floor(qty)) }
+              : x,
+          ),
     );
   }, []);
 

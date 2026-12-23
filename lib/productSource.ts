@@ -63,9 +63,14 @@ export function resolveProductSource(
 ): ProductSource {
   const product = productId ? (getProduct(productId) ?? null) : null;
   if (!product) {
+    const cleanName = recordedName
+      ?.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 140);
     return {
       product: null,
-      name: recordedName?.trim() ? recordedName : "Custom garment",
+      name: cleanName ? cleanName : "Custom garment",
       originalListingUrl: null,
       productHref: null,
     };

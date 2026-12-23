@@ -24,7 +24,12 @@ function loadInitial(): string[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((id): id is string => typeof id === "string" && Boolean(getProduct(id)));
+    const seen = new Set<string>();
+    return parsed.filter((id): id is string => {
+      if (typeof id !== "string" || seen.has(id) || !getProduct(id)) return false;
+      seen.add(id);
+      return true;
+    });
   } catch {
     return [];
   }
@@ -43,10 +48,16 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hydrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    } catch {
+      // Storage full/blocked (private mode): wishlist still works this visit.
+    }
   }, [ids, hydrated]);
 
   const toggle = useCallback((id: string) => {
+    if (!getProduct(id)) return;
     setIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }, []);
   const addMany = useCallback((incoming: string[]) => {

@@ -53,9 +53,10 @@ function HelpfulButton({
   );
 
   const parsed = raw !== null ? Number(raw) : NaN;
-  const hasValidStored = Number.isFinite(parsed) && parsed >= 0;
-  const voted = hasValidStored && parsed > baseCount;
-  const count = voted ? parsed : baseCount;
+  // Only the exact "base + my vote" value counts; a tampered huge number
+  // in localStorage must not inflate the displayed helpful count.
+  const voted = Number.isFinite(parsed) && parsed === baseCount + 1;
+  const count = voted ? baseCount + 1 : baseCount;
 
   function handleToggle() {
     const nextCount = voted ? baseCount : baseCount + 1;

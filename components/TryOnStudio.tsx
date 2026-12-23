@@ -783,7 +783,9 @@ export default function TryOnStudio({
       }
       if (garmentFile) {
         form.append("garment", garmentFile);
-        form.append("title", garmentFile.name.replace(/\.[^.]+$/, "") || "Custom garment");
+        // Never the filename: it can carry the shopper's name and would be
+        // sent to Clothsy and saved in history as the product name.
+        form.append("title", "Custom garment");
       }
       form.append("consent", "true");
 
@@ -800,7 +802,7 @@ export default function TryOnStudio({
         // Live mode is async: the server created the try-on and answered at
         // once with its id. The polling effect above takes it from here.
         const fallbackTitle =
-          garment?.name ?? (garmentFile ? garmentFile.name.replace(/\.[^.]+$/, "") || "Custom garment" : "Garment");
+          garment?.name ?? (garmentFile ? "Custom garment" : "Garment");
         pendingTitleRef.current = data.title ?? fallbackTitle;
         pollStartedRef.current = Date.now();
         setPendingId(data.tryOnId);

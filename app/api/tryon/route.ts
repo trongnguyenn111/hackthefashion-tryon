@@ -2,12 +2,22 @@ import { NextResponse } from "next/server";
 import {
   ClothsyApiError,
   friendlyErrorMessage,
+  friendlyFailureReason,
   getApiKey,
   getTryOnStatus,
   isLiveMode,
   startTryOn,
   uploadImage,
 } from "@/lib/clothsy";
+import {
+  clientIpFromHeaders,
+  isAllowedGarmentImageUrl,
+  isAllowedPersonImageUrl,
+  isCrossOriginRequest,
+  sanitiseDisplayText,
+  sniffImageType,
+  stripImageMetadata,
+} from "@/lib/tryonApiSecurity";
 
 // ASYNC TRY-ON FLOW (live mode)
 //   POST /api/tryon       → upload photo(s) to Clothsy, create the try-on with
@@ -22,14 +32,26 @@ import {
 export const maxDuration = 60;
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
-const ALLOWED_TYPES = ["image/jpeg", "image/png"];
+// Two 4 MB files + multipart overhead; rejected from Content-Length before
+// the body is parsed into memory.
+const MAX_BODY_BYTES = 8.5 * 1024 * 1024;
 const UPLOAD_TIMEOUT_MS = 20_000; // per image upload to Clothsy
 const START_TIMEOUT_MS = 15_000; // POST /tryons only has to ACCEPT the job
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Every API answer is no-store: the mock response echoes the shopper's own
+// photo as a data URL and live answers carry a personal result link —
+// neither may sit in a browser/proxy cache.
+function json(body: unknown, init?: { status?: number; headers?: Record<string, string> }) {
+  return NextResponse.json(body, {
+    status: init?.status ?? 200,
+    headers: { "Cache-Control": "no-store", ...init?.headers },
+  });
+}
+
 function badRequest(message: string) {
-  return NextResponse.json({ ok: false, error: message }, { status: 400 });
+  return json({ ok: false, error: message }, { status: 400 });
 }
 
 // --- Rate limiting (in-memory, per IP) ------------------------------------
@@ -50,9 +72,7 @@ const rateHits = new Map<string, number[]>();
 const statusHits = new Map<string, number[]>();
 
 function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
+  return clientIpFromHeaders(request.headers);
 }
 
 interface RateLimitResult {
@@ -96,7 +116,7 @@ function rateLimitCheck(request: Request, recordHit: boolean): RateLimitResult {
 }
 
 function rateLimitResponse(rl: RateLimitResult) {
-  return NextResponse.json(
+  return json(
     {
       ok: false,
       error: `Too many try-ons from this address — please wait ${Math.ceil(rl.retryAfterSec / 60)} minute(s) and try again. (Limit: ${rl.limit} try-ons per 10 minutes.)`,
@@ -107,27 +127,27 @@ function rateLimitResponse(rl: RateLimitResult) {
   );
 }
 
-/** Only accept https:// image URLs (optionally restricted to known hosts). */
-function isSafeImageUrl(value: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return false;
-  }
-  if (url.protocol !== "https:") return false;
-  return true;
-}
-
 function clothsyErrorResponse(err: ClothsyApiError) {
   const status = err.status >= 400 && err.status < 600 ? err.status : 502;
-  return NextResponse.json(
-    { ok: false, mode: "live", error: friendlyErrorMessage(err.code, err.message), code: err.code },
+  return json(
+    { ok: false, mode: "live", error: friendlyErrorMessage(err.code), code: err.code },
     { status },
   );
 }
 
 export async function POST(request: Request) {
+  // A cross-site form/fetch must not spend try-on credits from a visitor's
+  // browser; the studio itself is same-origin (see tryonApiSecurity).
+  if (isCrossOriginRequest(request.headers, request.url)) {
+    return json({ ok: false, error: "Cross-origin try-on requests are not accepted." }, { status: 403 });
+  }
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return json(
+      { ok: false, error: "Uploaded photos are too large. Please use JPEG or PNG images under 4 MB each." },
+      { status: 413 },
+    );
+  }
   const preRl = rateLimitCheck(request, false);
   if (preRl.limited) {
     return rateLimitResponse(preRl);
@@ -145,7 +165,8 @@ export async function POST(request: Request) {
   }
 
   const titleRaw = form.get("title");
-  const title = (typeof titleRaw === "string" ? titleRaw : null)?.slice(0, 120) || "Garment";
+  const title =
+    (typeof titleRaw === "string" ? sanitiseDisplayText(titleRaw, 120) : "") || "Garment";
   const personEntry = form.get("person");
   const garmentEntry = form.get("garment");
   const personFile = personEntry instanceof File ? personEntry : null;
@@ -155,26 +176,32 @@ export async function POST(request: Request) {
   const personImageUrl = typeof personUrlRaw === "string" && personUrlRaw.length > 0 ? personUrlRaw : undefined;
   const garmentImageUrl = typeof garmentUrlRaw === "string" && garmentUrlRaw.length > 0 ? garmentUrlRaw : undefined;
 
-  // Only https:// URLs — the server must not be tricked into fetching
-  // arbitrary schemes/hosts on Clothsy's behalf.
-  if (personImageUrl && !isSafeImageUrl(personImageUrl)) {
-    return badRequest("Person photo URL must be an https:// link.");
+  // URL inputs are allowlisted to exactly what the studio sends: a bundled
+  // sample person photo or a catalogue garment photo. Arbitrary https URLs
+  // (incl. private-IP literals) are never handed to Clothsy to fetch or
+  // echoed to the browser in mock mode; custom photos go through upload.
+  if (personImageUrl && !isAllowedPersonImageUrl(personImageUrl)) {
+    return badRequest("Person photo URL must be one of the sample photos — or upload your own photo.");
   }
-  if (garmentImageUrl && !isSafeImageUrl(garmentImageUrl)) {
-    return badRequest("Garment photo URL must be an https:// link.");
+  if (garmentImageUrl && !isAllowedGarmentImageUrl(garmentImageUrl)) {
+    return badRequest("Garment photo URL must be a catalogue piece — or upload your own garment photo.");
   }
 
   // --- Validate the person photo -------------------------------------------
-  // Read the uploaded file ONCE and reuse the bytes (live upload + mock).
-  let personBytes: ArrayBuffer | null = null;
+  // Read each uploaded file ONCE and reuse the bytes (live upload + mock).
+  // Type comes from magic bytes, not the declared multipart MIME type, and
+  // EXIF/text metadata is stripped before the bytes go anywhere (mock echo
+  // back to the browser, or upload to Clothsy). Upload filenames are never
+  // forwarded — they can carry the shopper's name.
+  let personBytes: Uint8Array | null = null;
   let personType = "";
-  let personName = "person.jpg";
   if (personFile && personFile.size > 0) {
-    if (!ALLOWED_TYPES.includes(personFile.type)) return badRequest("Person photo must be a JPEG or PNG.");
     if (personFile.size > MAX_FILE_BYTES) return badRequest("Person photo must be 4 MB or smaller.");
-    personBytes = await personFile.arrayBuffer();
-    personType = personFile.type;
-    personName = personFile.name || personName;
+    const raw = new Uint8Array(await personFile.arrayBuffer());
+    const sniffed = sniffImageType(raw);
+    if (!sniffed) return badRequest("Person photo must be a JPEG or PNG.");
+    personType = sniffed;
+    personBytes = stripImageMetadata(raw, sniffed);
   } else if (!personImageUrl) {
     return badRequest("Please upload your photo or pick a sample photo.");
   }
@@ -183,9 +210,15 @@ export async function POST(request: Request) {
   if (!hasGarmentFile && !garmentImageUrl) {
     return badRequest("Please choose a garment to try on.");
   }
+  let garmentBytes: Uint8Array | null = null;
+  let garmentType = "";
   if (garmentFile && garmentFile.size > 0) {
-    if (!ALLOWED_TYPES.includes(garmentFile.type)) return badRequest("Garment photo must be a JPEG or PNG.");
     if (garmentFile.size > MAX_FILE_BYTES) return badRequest("Garment photo must be 4 MB or smaller.");
+    const raw = new Uint8Array(await garmentFile.arrayBuffer());
+    const sniffed = sniffImageType(raw);
+    if (!sniffed) return badRequest("Garment photo must be a JPEG or PNG.");
+    garmentType = sniffed;
+    garmentBytes = stripImageMetadata(raw, sniffed);
   }
 
   // Record the rate-limit hit only after validation passes so 400 mistakes
@@ -206,7 +239,7 @@ export async function POST(request: Request) {
       personBytes !== null
         ? `data:${personType};base64,${Buffer.from(personBytes).toString("base64")}`
         : undefined;
-    return NextResponse.json({
+    return json({
       ok: true,
       mode: "mock",
       resultUrl: personDataUrl ?? personImageUrl,
@@ -224,13 +257,22 @@ export async function POST(request: Request) {
   try {
     let personImageId: string | undefined;
     if (personBytes !== null) {
-      personImageId = await uploadImage(personBytes, personType, personName, UPLOAD_TIMEOUT_MS);
+      personImageId = await uploadImage(
+        personBytes,
+        personType,
+        personType === "image/png" ? "person.png" : "person.jpg",
+        UPLOAD_TIMEOUT_MS,
+      );
     }
 
     let garmentImageId: string | undefined;
-    if (garmentFile && garmentFile.size > 0) {
-      const bytes = await garmentFile.arrayBuffer();
-      garmentImageId = await uploadImage(bytes, garmentFile.type, garmentFile.name || "garment.jpg", UPLOAD_TIMEOUT_MS);
+    if (garmentBytes !== null) {
+      garmentImageId = await uploadImage(
+        garmentBytes,
+        garmentType,
+        garmentType === "image/png" ? "garment.png" : "garment.jpg",
+        UPLOAD_TIMEOUT_MS,
+      );
     }
 
     const tryOnId = await startTryOn(
@@ -244,7 +286,7 @@ export async function POST(request: Request) {
       START_TIMEOUT_MS,
     );
 
-    return NextResponse.json(
+    return json(
       {
         ok: true,
         mode: "live",
@@ -258,8 +300,8 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     if (err instanceof ClothsyApiError) return clothsyErrorResponse(err);
-    console.error("Try-on failed:", err);
-    return NextResponse.json(
+    console.error("Try-on failed:", err instanceof Error ? err.name : typeof err);
+    return json(
       { ok: false, mode: "live", error: "Something went wrong while creating the try-on. Please try again." },
       { status: 500 },
     );
@@ -279,11 +321,11 @@ export async function GET(request: Request) {
       return badRequest("Invalid try-on id.");
     }
     if (!isLiveMode()) {
-      return NextResponse.json({ ok: false, error: "No live try-on to check in demo mode." }, { status: 400 });
+      return json({ ok: false, error: "No live try-on to check in demo mode." }, { status: 400 });
     }
     const srl = slidingWindowCheck(statusHits, clientIp(request), STATUS_LIMIT, STATUS_WINDOW_MS, true);
     if (srl.limited) {
-      return NextResponse.json(
+      return json(
         {
           ok: false,
           error: `Checking too often — please wait ${srl.retryAfterSec} s. (Limit: ${STATUS_LIMIT} status checks per minute.)`,
@@ -291,15 +333,14 @@ export async function GET(request: Request) {
           retryAfterSec: srl.retryAfterSec,
           tryOnId: id,
         },
-        { status: 429, headers: { "Retry-After": String(srl.retryAfterSec), "Cache-Control": "no-store" } },
+        { status: 429, headers: { "Retry-After": String(srl.retryAfterSec) } },
       );
     }
     try {
       const result = await getTryOnStatus(id);
       const tryOnId = result.id || id;
-      const headers = { "Cache-Control": "no-store" };
       if (result.status === "pending") {
-        return NextResponse.json(
+        return json(
           {
             ok: true,
             mode: "live",
@@ -308,11 +349,10 @@ export async function GET(request: Request) {
             tryOnId,
             message: "The AI is still generating your try-on…",
           },
-          { headers },
         );
       }
       if (result.status === "success" && result.resultUrl) {
-        return NextResponse.json(
+        return json(
           {
             ok: true,
             mode: "live",
@@ -321,13 +361,14 @@ export async function GET(request: Request) {
             tryOnId,
             message: "AI-generated try-on image. Result link works for 24 hours.",
           },
-          { headers },
         );
       }
       // Failed (or "success" with no image link — logged in lib/clothsy.ts).
-      const friendly = result.message ? friendlyErrorMessage(result.message, result.message).trim() : "";
+      // Only a known Clothsy error code is translated; raw upstream wording
+      // is never echoed to the browser.
+      const friendly = result.message ? (friendlyFailureReason(result.message) ?? "") : "";
       const reason = friendly ? (/[.!?]$/.test(friendly) ? friendly : `${friendly}.`) : null;
-      return NextResponse.json(
+      return json(
         {
           ok: true,
           mode: "live",
@@ -338,13 +379,12 @@ export async function GET(request: Request) {
             ? `The try-on could not be completed: ${reason} Failed try-ons are refunded automatically, so you can try again.`
             : "The try-on could not be completed. Failed try-ons are refunded automatically — try again with a clear, full-length, front-facing photo.",
         },
-        { headers },
       );
     } catch (err) {
       if (err instanceof ClothsyApiError) return clothsyErrorResponse(err);
-      console.error("Try-on status check failed:", err);
-      return NextResponse.json({ ok: false, mode: "live", error: "Could not check the try-on status." }, { status: 500 });
+      console.error("Try-on status check failed:", err instanceof Error ? err.name : typeof err);
+      return json({ ok: false, mode: "live", error: "Could not check the try-on status." }, { status: 500 });
     }
   }
-  return NextResponse.json({ mode: isLiveMode() ? "live" : "mock", hasKey: getApiKey() !== null });
+  return json({ mode: isLiveMode() ? "live" : "mock", hasKey: getApiKey() !== null });
 }

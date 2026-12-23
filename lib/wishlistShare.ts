@@ -93,10 +93,16 @@ export function decodeWishlistShare(raw: string | null | undefined): DecodedWish
   const seen = new Set<string>();
   const unique: string[] = [];
   for (const part of raw.split(",")) {
-    const id = decodeToken(part.trim()).replace(/[\u0000-\u001f\u007f]/g, "").trim();
+    // Strip control + bidi/format characters (display spoofing in the
+    // Unavailable card), then truncate BEFORE dedupe so two ids differing
+    // only past the cap cannot render as duplicate entries.
+    const id = decodeToken(part.trim())
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, "")
+      .trim()
+      .slice(0, MAX_PRODUCT_ID_LENGTH);
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    unique.push(id.slice(0, MAX_PRODUCT_ID_LENGTH));
+    unique.push(id);
   }
 
   const kept = unique.slice(0, MAX_SHARED_WISHLIST_IDS);
