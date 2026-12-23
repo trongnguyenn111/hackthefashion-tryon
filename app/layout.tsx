@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
@@ -12,6 +12,7 @@ import TryOnHistoryNavLink from "@/components/TryOnHistoryNavLink";
 import CartDrawer from "@/components/CartDrawer";
 import { CartButton } from "@/components/CartButtons";
 import BackToTop from "@/components/BackToTop";
+import PwaStatus from "@/components/PwaStatus";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,10 +41,30 @@ const SOCIAL_IMAGE = {
   alt: "A shopper carrying fashion shopping bags",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#1c1917",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app"),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  // Installable PWA shell (app/manifest.ts + public/sw.js): only the static
+  // catalogue shell is cached for offline browsing. AI try-on needs the
+  // network, and user photos/results are never cached by the worker.
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Velvet & Thread",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     siteName: "Velvet & Thread",
@@ -110,6 +131,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </main>
 
                 <BackToTop />
+                <PwaStatus />
                 <CartDrawer />
               </TryOnHistoryProvider>
             </CompareProvider>
@@ -191,7 +213,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     My Try-Ons
                   </Link>
                   . Live AI result images are hosted by Clothsy (up to 24h) and loaded through this
-                  app&apos;s server when viewed. Only use photos of consenting adults.
+                  app&apos;s server when viewed. Only use photos of consenting adults. Installed as
+                  an app, only the static catalogue shell is cached for offline browsing — AI
+                  try-on needs an internet connection, and your photos are never cached by the
+                  service worker.
                 </p>
               </div>
             </div>

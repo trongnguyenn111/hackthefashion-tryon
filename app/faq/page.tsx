@@ -92,6 +92,11 @@ const FAQS: Faq[] = [
     link: { href: "/style-finder", label: "Open the Style Finder" },
   },
   {
+    id: "install-offline",
+    q: "Can I install this as an app? Does it work offline?",
+    a: "Yes — Velvet & Thread is installable (web app manifest + icons), and a service worker caches only the static catalogue shell: pages you already visited can reopen offline with their text and prices, though product photos come from third-party hosts, are not stored, and may be missing offline. AI try-on needs an internet connection — it calls our server and the Clothsy API, so it cannot run offline. Your uploaded photos and try-on results are never put in the service worker cache.",
+  },
+  {
     id: "product-photos",
     q: `Where do the ${PRODUCTS.length} product photos come from?`,
     a: "They are publicly available images — most come from retailers' image CDNs, a few from Unsplash, and the Áo Dài photo from Wikimedia Commons. A product's \"brand\" shows the source of its photo or our house label \"Velvet & Thread\". Nothing here is a real listing.",

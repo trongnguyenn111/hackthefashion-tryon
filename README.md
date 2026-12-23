@@ -26,6 +26,7 @@ and fit guidance that cuts returns.
 | Shoppable lookbook — complete outfits, try each piece, shop the whole look | `/lookbook` |
 | Shop with category filter + search | `/shop` |
 | Demo / mock mode when no API key is set — clearly labelled mock results | Everywhere (header badge + banner) |
+| **Installable PWA + offline catalogue shell** — web app manifest + icons (192/512/maskable/apple-touch) and a service worker (`public/sw.js`) that caches only the static shell: pages you already visited reopen offline with text/prices, unvisited pages get an honest `/offline` fallback, and an offline banner + browser-offered install prompt appear when applicable. **AI try-on needs an internet connection** (server `/api/tryon` + Clothsy) and is never served from cache; `/api/*`, uploads, cross-origin product/result photos and the `/_next/image` optimizer are never cached, so **user photos/results never enter Cache Storage** and product photos may be missing offline | Install prompt / home screen, `/offline`, FAQ |
 
 ## How the try-on works
 
@@ -118,6 +119,7 @@ npm run lint    # eslint
 - **Live AI result images** are hosted by Clothsy for up to 24 hours (links may expire sooner;
   expired `resultUrl` links are pruned automatically from history while keeping local thumbnails)
   and are loaded through this app's server (Next.js Image Optimizer) when viewed in the browser.
+- **Offline shell privacy:** the service worker caches only same-origin static assets and page HTML you visited. It never caches `/api/*`, non-GET uploads, cross-origin images (catalogue photos, live Clothsy results) or `/_next/image` (which can proxy result images) — user photos and results are never stored in Cache Storage. AI try-on requires a network connection.
 - Every try-on result is labelled on screen as **AI-generated** (live mode) or **SIMULATED — NOT
   AI** (demo mode), including in history cards, comparisons, shared messages, and share cards.
   Share cards are generated on-device from the saved derived result thumbnail only — the original

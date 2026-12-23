@@ -343,3 +343,90 @@ Local production server (`CLOTHSY_API_KEY=` empty, mock mode, port 3105, stopped
   "Recommend my size" were not run in this environment (verified by build + SSR HTML +
   model assertions only).
 - **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+
+---
+
+## TryOn r6 — Installable PWA + Honest Offline Catalogue Shell (Dec 24, 2026 — Muse Spark)
+
+Written by **Muse Spark** (Gemini Neon + Claude Antigravity quota exhausted for
+this round, as in r5). No commit / push / deploy in this pass; no Clothsy call,
+no credit spent.
+
+### What changed
+- **Manifest (`app/manifest.ts`, served at `/manifest.webmanifest`):** name/
+  short_name, `display: standalone`, `start_url`/`scope` `/`, theme
+  `#1c1917`, background `#faf7f2`, shortcuts (Shop, My Try-Ons), and icons
+  192 + 512 (`any`) + 512 `maskable`. Description states the honest scope:
+  offline = cached catalogue shell; AI try-on needs internet; photos never
+  cached.
+- **Icons (`public/icons/`, generated locally with PIL, no external asset):**
+  `icon-192.png` (2,808 B), `icon-512.png` (7,887 B),
+  `icon-maskable-512.png` (7,300 B, safe-zone padding),
+  `apple-touch-icon.png` 180×180 (2,702 B) — ink ground, cream serif "V",
+  accent ring/dot matching the site palette.
+- **Service worker (`public/sw.js`, cache `vt-shell-v1`):** precaches only
+  `/offline`, the manifest and the 4 icons. Navigations are network-first
+  (fresh online; cached page HTML offline; `/offline` for never-visited
+  pages). Same-origin static assets (`/_next/static/*`, icons, manifest)
+  are cache-first. Old caches deleted on activate.
+  **Never cached, by construction:** `/api/*` (AI try-on needs the network
+  and is never served from cache), non-GET requests (photo uploads),
+  cross-origin requests (Unsplash/Pexels catalogue photos and live Clothsy
+  result images — so product photos may be missing offline, stated in the
+  UI), `/_next/image` (the optimizer can proxy live result images, so it
+  is excluded entirely — user photos/results never enter Cache Storage),
+  and RSC payloads (no stale data presented as fresh). My Try-Ons
+  thumbnails remain in `localStorage`, untouched by the worker.
+- **Offline page (`app/offline/page.tsx`, `noindex`):** explains the cached
+  shell, missing third-party photos, "AI try-on needs an internet
+  connection", and that photos/results are never cached; links to Shop /
+  Studio / My Try-Ons.
+- **Status UI (`components/PwaStatus.tsx`):** registers the worker in
+  production only (registration failure is silent — site still works
+  online, just no shell); offline banner repeats the honest limits;
+  install button appears only on a real `beforeinstallprompt` (never faked
+  where the browser doesn't offer install), dismissible.
+- **Wiring:** `app/layout.tsx` — `viewport.themeColor`, `manifest`,
+  `appleWebApp`, icon links, `<PwaStatus/>`, footer privacy sentence.
+  `next.config.ts` — `/sw.js` served `Cache-Control: no-cache, no-store,
+  must-revalidate` + `Service-Worker-Allowed: /` so updates are never
+  frozen by a stale worker. FAQ gains "Can I install this as an app? Does
+  it work offline?" (also flows into FAQ JSON-LD). README feature row +
+  privacy bullet.
+- **Unchanged:** catalogue data, `lib/clothsy.ts`, `app/api/tryon/route.ts`;
+  pre-existing dirty files (`RESOURCES.md`, `.muse-github-snapshot-sync.json`,
+  `SHOPEE-CRAWL-TEST-2026-12-07.md`, `arbiter-prep-20261217/`) untouched.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `19.0s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `6.8s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack) | Pass — 50/50 static pages (48 before + `/manifest.webmanifest` + `/offline`); compile `5.9s`, TS `10.4s`, static gen `3.6s` | `23.9s` |
+| SW logic | `node --check public/sw.js` + Node VM harness mocking Cache Storage/fetch | Pass (13 assertions: precache = 6 shell URLs only; POST `/api/tryon`, GET `/api/tryon?id=…`, Unsplash, Clothsy result host, `/_next/image?…clothsy…`, `/sw.js` all excluded/network-only; online navigation network-first, offline serves cached shell, unvisited → `/offline`; static asset cache-first online+offline; RSC payload network-only) | `<1s` |
+
+Local production server (`CLOTHSY_API_KEY=` empty, port 3116, stopped after):
+- `/manifest.webmanifest` → `HTTP 200` (`1,079 bytes`, `0.029s`,
+  `application/manifest+json`) — standalone, icons 192/512/maskable,
+  shortcuts, honest description
+- `/sw.js` → `HTTP 200` (`4,108 bytes`, `0.008s`) with
+  `Cache-Control: no-cache, no-store, must-revalidate` +
+  `Service-Worker-Allowed: /`
+- `/offline` → `HTTP 200` (`28,311 bytes`, `0.016s`) — SSR HTML contains
+  "AI try-on needs an internet connection" + "never put in the service
+  worker cache"
+- Icons → all `HTTP 200 image/png`: 192 (`2,808 B`), 512 (`7,887 B`),
+  maskable (`7,300 B`), apple-touch (`2,702 B`)
+- `/` → `HTTP 200` (`200,722 bytes`) — head carries `rel="manifest"`,
+  `theme-color #1c1917`, `mobile-web-app-capable`, apple-touch-icon link
+- `/faq` → `HTTP 200` (`74,737 bytes`, `0.015s`);
+  `/api/tryon` → `HTTP 200` (`30 bytes`, mock mode, no key, no credit)
+
+### Not yet measured
+- **Real install prompt / offline reload on a physical device** (iPhone
+  Safari "Add to Home Screen", Android Chrome install) were not run in
+  this environment — verified by build + curl + SW logic harness only.
+  iOS Safari does not fire `beforeinstallprompt`, so iPhone users install
+  via Share → Add to Home Screen; the in-app Install button simply won't
+  appear there (by design, not faked).
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
