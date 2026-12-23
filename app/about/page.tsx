@@ -91,8 +91,9 @@ export default function AboutPage() {
             <li className="rounded-2xl bg-cream p-4 ring-1 ring-ink/10">
               <p className="text-sm font-semibold text-ink">SizeFit recommender</p>
               <p className="mt-1 text-sm leading-relaxed text-ink/65">
-                Adjusts your usual size for each piece&apos;s actual cut (slim, roomy, relaxed, or
-                true to size) and cross-checks optional height and weight measurements.
+                Adjusts your usual size by each piece&apos;s catalogue fit label (slim, roomy,
+                relaxed, or true to size) and labels its own confidence honestly — low, because
+                the catalogue has no sourced garment measurements to check against.
               </p>
             </li>
             <li className="rounded-2xl bg-cream p-4 ring-1 ring-ink/10">

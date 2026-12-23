@@ -34,6 +34,16 @@ export interface Product {
    *  anchored to one exact listing — e.g. the two Shopee-anchored heritage
    *  pieces). Rendered on the product page as "See the real listing". */
   shopUrl?: string;
+  /** Sourced garment measurements (TryOn r5). Only set when the measurements
+   *  were actually copied from `sourceUrl` for this exact piece, keyed by
+   *  size labels in `sizes`. No catalogue entry carries one yet, so the UI
+   *  reports "size data unavailable from source" instead of showing a
+   *  generic chart. See lib/sizeFit.ts. */
+  sizeChart?: {
+    sourceUrl: string;
+    sourceLabel: string;
+    measurements: Record<string, string>;
+  };
 }
 
 export const PRODUCTS: Product[] = [

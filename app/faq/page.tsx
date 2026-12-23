@@ -56,7 +56,7 @@ const FAQS: Faq[] = [
   {
     id: "sizefit",
     q: "How does SizeFit recommend a size?",
-    a: "On each product page, \"Find your fit\" asks for your usual size, plus your height and weight (optional). It then adjusts your usual size by that piece's fit label: \"Runs slim — size up\" moves one size up, \"Runs roomy — size down\" moves one size down, and \"True to size\" or \"Relaxed fit\" keeps your usual size — always within that product's own size range. Height and weight are used as a cross-check that sets the confidence label (\"Good match\" or \"Rough estimate\"). It's guidance, not a body scan or a guarantee; one-size items have no size to choose.",
+    a: "On each product page, \"Find your fit\" asks only for your usual size and adjusts it by that piece's catalogue fit label: \"Runs slim — size up\" moves one size up, \"Runs roomy — size down\" moves one size down, and \"True to size\" or \"Relaxed fit\" keeps your usual size — always within that product's own size range. Confidence is always labelled \"Low — rough estimate\": the catalogue carries size labels only, with no sourced garment measurements (each product page says \"size data unavailable from source\"), and the fit label is not independently verified, so there is nothing honest to cross-check height and weight against — we don't ask for them. Where the catalogue links a verified original listing, the product page links it so you can check size options there. It's guidance, not a body scan or a guarantee; one-size items have no size to choose.",
   },
   {
     id: "can-i-buy",

@@ -264,3 +264,82 @@ Local production server (`CLOTHSY_API_KEY=` empty, mock mode):
   fallback was not exercised live.
 - **Live Clothsy try-on:** intentionally not invoked; the builder never calls it, and no
   credit was spent.
+
+---
+
+## TryOn r5 — Honest Size Data (Dec 24, 2026 — Muse Spark)
+
+Written by **Muse Spark** (Gemini Neon + Claude Antigravity were both out of quota for
+this round). No commit / push / deploy in this pass; no Clothsy call, no credit spent.
+
+### Audit findings (measured from the catalogue, not assumed)
+- **31 pieces, 4 size runs:** XS/S/M/L/XL ×23, numeric bottoms 26–36 ×2, shoes 5–10 ×4,
+  One size ×2. **All 31 fit labels are "True to size"** — the slim/roomy/relaxed branches
+  never fired on real catalogue data.
+- **No piece carries sourced garment measurements.** The old SizeFit rendered a generic,
+  unsourced chest chart (XS 84 … XXL 109 cm) for every letter size — including skirts and
+  leggings — an EU foot-length chart (36–45) that never matched the catalogue's US shoe
+  sizes 5–10 (every shoe cell rendered "—"), and assumed numeric bottoms were waist
+  inches. Height/weight only fed a BMI 18.5–27 "Good match" label; they were never
+  compared with any garment measurement.
+- **6 of 31 pieces carry a verified original-listing `shopUrl`** (Áo Dài, Nón Lá, LOMON
+  vest, Amazon Essentials bootcut, BTFBM skirt, Easyfox boots). No size data was copied
+  or verified from those listings into the catalogue, so they are not size sources.
+
+### What changed
+- **Sourced-only size data (`lib/sizeFit.ts`, new; `sizeChart` field added to the
+  `Product` interface in `lib/products.ts`, no catalogue data changed):** measurements
+  render only when an entry carries a `sizeChart` with an https source link, a source
+  label, and non-empty measurement text keyed by sizes in that product's own run
+  (stray keys, http/credentialed URLs, and empty text are rejected). No entry carries
+  one yet, so **all 31 pieces report "size data unavailable from source"** on their
+  product page instead of a generic chart. The 6 listing pieces link the **original
+  listing ↗** to check size options there, explicitly noting its size data has not
+  been copied or verified here; the other 25 say no verified listing is linked.
+- **Honest confidence (`components/SizeFit.tsx` rewritten):** the suggestion is the
+  shopper's usual size adjusted by the catalogue fit label (clamped to the product's
+  own run), always labelled **"Confidence: Low — rough estimate"** with the basis
+  stated (usual size + unverified catalogue fit label; no sourced measurements to
+  check against the body; brands size differently; not a guarantee). Height/weight
+  inputs were removed — with nothing sourced to compare them against, collecting them
+  implied precision we do not have. One-size pieces show the same unavailable note.
+- **Copy aligned:** FAQ SizeFit answer, About SizeFit card, and the README feature row
+  now describe the low-confidence, sourced-only behaviour (no height/weight cross-check,
+  no "Good match", no generic size chart claim).
+- **Unchanged:** catalogue product data (only the optional `sizeChart` type was added),
+  `lib/clothsy.ts`, `app/api/tryon/route.ts`; pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched; no live Clothsy credit spent.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `14.3s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `8.6s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack) | Pass — 48/48 static pages; compile `4.7s`, TS `8.6s`, static gen `3.3s` | `19.7s` |
+| Size model assertions | Compiled `lib/sizeFit.ts` + `lib/products.ts` to `/tmp`, ran Node assertions | Pass (226 assertions: all 31 pieces → "size data unavailable from source", listing URL exactly the catalogue `shopUrl` or null, 6 listing / 2 one-size; true-to-size keeps usual, invalid usual → middle of own run, confidence always "Low — rough estimate" with no %/"Good match"; synthetic sourced chart accepted, 6 invalid chart shapes rejected; slim/roomy shifts clamp at run ends) | `<5s` |
+
+Local production server (`CLOTHSY_API_KEY=` empty, mock mode, port 3105, stopped after):
+- `/product/lomon-sherpa-fleece-vest` → `HTTP 200` (`65,047 bytes`, `0.015s`) — SSR HTML
+  contains "size data unavailable from source" + original-listing link; no chest/foot/
+  waist chart, no height input, no "Good match"
+- `/product/easyfox-knee-high-boots` → `HTTP 200` (`71,327 bytes`, `0.010s`) — same
+  unavailable note + listing link (shoes no longer render an all-"—" EU chart)
+- `/product/flygo-faux-fur-cropped-jacket` → `HTTP 200` (`64,856 bytes`, `0.010s`) —
+  unavailable note + "No verified original listing"
+- `/product/non-la-vietnam` → `HTTP 200` (`68,486 bytes`, `0.010s`) and
+  `/product/pavoi-pearl-drop-earrings` → `HTTP 200` (`84,711 bytes`, `0.011s`) —
+  one-size pieces show the unavailable note (listing link only for Nón Lá)
+- `/faq` → `HTTP 200` (`69,087 bytes`, `0.011s`); `/about` → `HTTP 200`
+  (`42,837 bytes`, `0.010s`)
+- `/api/tryon` → `HTTP 200` (`30 bytes`, `0.036s`, body `{"mode":"mock","hasKey":false}`)
+
+### Not yet measured
+- **Sourced size charts:** none exist in the catalogue yet, so the sourced-measurement
+  table was verified by model assertions with a synthetic fixture only, not with real
+  retailer data. Populating one requires copying measurements from a real listing for
+  that exact piece — not done here, and no size data was invented to fill the gap.
+- **Real physical iPhone / iOS Safari** and interactive click-through of
+  "Recommend my size" were not run in this environment (verified by build + SSR HTML +
+  model assertions only).
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
