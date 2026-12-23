@@ -14,6 +14,9 @@ and fit guidance that cuts returns.
 | Feature | Where |
 | --- | --- |
 | AI virtual try-on — upload your photo + pick any garment (or upload your own garment photo) | Home Studio (`/`), every product page |
+| **My Try-Ons** — local on-device try-on history (`localStorage`, max 24 entries, quota-safe compact derived result thumbnails, cautious 24 h live-link expiry & dead-link pruning, enlarge, download, delete / clear all) | `/my-tryons`, linked from header & Studio results |
+| **Side-by-side & slider comparison** — compare any 2 saved try-ons side by side or with a slider, plus enlarged before/after comparison against your original photo in the Studio | `/my-tryons`, Studio result modal |
+| **Privacy-safe sharing** — Web Share API with clipboard fallback; shares only the result/product link + garment name (never the shopper's original photo; demo mode explicitly labelled simulated) | Studio results, `/my-tryons` |
 | Product-page try-on with the item pre-selected | `/product/[id]` |
 | Size & fit recommender (height / weight / usual size → recommended size from the product's own size run + honest estimated-fit label + size chart) | Product pages |
 | Cart + demo checkout (add to cart, shop the whole look, demo order confirmation — no payment, no card) | Header cart, product pages, lookbook |
@@ -40,10 +43,11 @@ request is ever held open while the image renders, so everything fits Vercel Hob
    `GET /api/v1/tryons/{id}` once per check), showing progress steps and the elapsed time. That
    route always answers `200` with `{ status: "pending" | "success" | "failed", resultUrl, message,
    tryOnId }` — a failed try-on is still `200`, so clients check `status`, not the HTTP code.
-6. On `success` the `resultUrl` is shown with an **AI-generated** label (links work for 24 hours);
-   on `failed` the shopper sees a friendly message. If the result isn't ready after ~150 s the
-   studio stops polling and shows the try-on id with a manual **Check status** button — it never
-   re-submits, which would spend another credit.
+6. On `success` the `resultUrl` (hosted by Clothsy and loaded through this app's Next.js Image
+   Optimizer when viewed) is shown with an **AI-generated** label (links work for up to 24 hours
+   and may expire sooner); on `failed` the shopper sees a friendly message. If the result isn't
+   ready after ~150 s the studio stops polling and shows the try-on id with a manual **Check
+   status** button — it never re-submits, which would spend another credit.
 
 One finished try-on costs 1 Clothsy credit; failed try-ons are refunded automatically.
 
@@ -101,9 +105,18 @@ npm run lint    # eslint
 
 - Try-ons only run on photos of **adults who have given consent** — the UI requires a consent
   checkbox before every try-on, and `consent: true` is sent to the API.
-- Shopper photos are uploaded to Clothsy AI for the try-on only; uploaded images are deleted
-  automatically (at most 35 days) and ids expire after 24 hours. This app stores no photos.
-- Every try-on result is labelled on screen as AI-generated.
+- Original raw uploaded photos are never saved to a database or disk on this app, never persisted
+  in history, and never shared. In live mode, uploaded photos are sent to Clothsy AI solely to
+  generate the try-on and are deleted automatically (at most 35 days).
+- **My Try-Ons** keeps up to 24 recent try-on entries on this device in browser `localStorage` (no
+  account, no history database), including garment metadata and a **compact derived preview
+  thumbnail** (`<=280px` JPEG of the finished result or simulated composite), with quota-safe
+  fallback and one-tap **Clear all history**.
+- **Live AI result images** are hosted by Clothsy for up to 24 hours (links may expire sooner;
+  expired `resultUrl` links are pruned automatically from history while keeping local thumbnails)
+  and are loaded through this app's server (Next.js Image Optimizer) when viewed in the browser.
+- Every try-on result is labelled on screen as **AI-generated** (live mode) or **SIMULATED — NOT
+  AI** (demo mode), including in history cards, comparisons, and shared messages.
 
 ## Submission checklist (Devpost)
 

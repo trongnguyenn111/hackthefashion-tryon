@@ -12,6 +12,8 @@ interface BeforeAfterProps {
   afterLabel?: string;
   beforeAlt?: string;
   afterAlt?: string;
+  /** Accessible label for the slider control. */
+  ariaLabel?: string;
   /** Small badge shown bottom-left, e.g. "AI-GENERATED TRY-ON". */
   badge?: { text: string; className: string } | null;
 }
@@ -29,6 +31,7 @@ export default function BeforeAfter({
   afterLabel = "After",
   beforeAlt = "Before",
   afterAlt = "After",
+  ariaLabel = "Drag to compare your photo with the try-on",
   badge,
 }: BeforeAfterProps) {
   const [pos, setPos] = useState(50);
@@ -93,7 +96,7 @@ export default function BeforeAfter({
       ref={trackRef}
       role="slider"
       tabIndex={0}
-      aria-label="Drag to compare your photo with the try-on"
+      aria-label={ariaLabel}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pos)}
@@ -130,7 +133,7 @@ export default function BeforeAfter({
       {/* Divider + handle */}
       <div className="pointer-events-none absolute inset-y-0" style={{ left: `${pos}%` }}>
         <div className="absolute inset-y-0 -left-px w-0.5 bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.25)]" />
-        <div className="absolute top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-ink shadow-lg ring-1 ring-ink/15">
+        <div className="absolute top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-ink shadow-lg ring-1 ring-ink/15">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 7l-4 5 4 5" />
             <path d="M16 7l4 5-4 5" />

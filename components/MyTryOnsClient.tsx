@@ -1,0 +1,926 @@
+"use client";
+
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import SafeImage from "@/components/SafeImage";
+import TryOnCompareModal, { type ComparePane } from "@/components/TryOnCompareModal";
+import {
+  MAX_TRYON_HISTORY,
+  formatExpiryStatus,
+  getDisplayImageSrc,
+  getDownloadableSrc,
+  isLiveResultExpired,
+  useTryOnHistory,
+  type TryOnHistoryItem,
+} from "@/lib/tryOnHistory";
+import { shareTryOnResult } from "@/lib/shareTryOn";
+import { formatPrice } from "@/lib/formatPrice";
+import { useModalA11y } from "@/lib/useModalA11y";
+
+type ModeFilter = "all" | "live" | "mock";
+
+function formatTimestamp(ms: number): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date(ms));
+  } catch {
+    return new Date(ms).toLocaleString();
+  }
+}
+
+function downloadFileName(item: TryOnHistoryItem): string {
+  const slug = item.productName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  const prefix = item.mode === "mock" ? "simulated-tryon" : "ai-tryon";
+  return `${prefix}-${slug || "look"}.jpg`;
+}
+
+function modeBadgeFor(item: TryOnHistoryItem): { text: string; className: string } {
+  return item.mode === "live"
+    ? { text: "AI-GENERATED", className: "bg-emerald-600 text-white" }
+    : { text: "SIMULATED — NOT AI", className: "bg-amber-400 text-amber-950" };
+}
+
+function toComparePane(item: TryOnHistoryItem, label: string, now: number): ComparePane {
+  const src = getDisplayImageSrc(item, now);
+  const expiry = formatExpiryStatus(item, now);
+  const pricePart = item.productPrice !== null ? formatPrice(item.productPrice) : "Custom garment";
+  return {
+    label,
+    title: item.productName,
+    subtitle: `${pricePart} · ${formatTimestamp(item.createdAt)}`,
+    imageSrc: src,
+    imageAlt:
+      item.mode === "live"
+        ? `AI-generated try-on of ${item.productName}`
+        : `Simulated preview of ${item.productName} (not a real AI try-on)`,
+    fallbackText: expiry.expired
+      ? "The 24-hour live link has expired and no local thumbnail was cached."
+      : "No preview thumbnail was saved for this try-on.",
+    badge: modeBadgeFor(item),
+    statusNote: expiry.label,
+    productHref: item.productId ? `/product/${encodeURIComponent(item.productId)}` : null,
+  };
+}
+
+export default function MyTryOnsClient() {
+  const { items, count, hydrated, storageNotice, dismissStorageNotice, removeEntry, clearAll } =
+    useTryOnHistory();
+
+  const [filter, setFilter] = useState<ModeFilter>("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [enlargedId, setEnlargedId] = useState<string | null>(null);
+  const [showGarmentCompare, setShowGarmentCompare] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<Record<string, string>>({});
+  // Client-only clock (never evaluated during SSR) for honest 24h expiry labels.
+  const [now, setNow] = useState<number | null>(null);
+
+  const lightboxTitleId = useId();
+  const lightboxDialogRef = useRef<HTMLDivElement>(null);
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
+  const shareTimersRef = useRef<Map<string, number>>(new Map());
+  const closeLightbox = useCallback(() => setEnlargedId(null), []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const timers = shareTimersRef.current;
+    return () => {
+      for (const t of timers.values()) window.clearTimeout(t);
+      timers.clear();
+    };
+  }, []);
+
+  // Reset transient modals/confirm states when Next.js 16 <Activity> hides this route.
+  useLayoutEffect(() => {
+    return () => {
+      setCompareOpen(false);
+      setEnlargedId(null);
+      setConfirmClear(false);
+    };
+  }, []);
+
+  const ready = hydrated && now !== null;
+  const currentNow = now ?? 0;
+
+  const liveCount = useMemo(() => items.filter((i) => i.mode === "live").length, [items]);
+  const mockCount = useMemo(() => items.filter((i) => i.mode === "mock").length, [items]);
+
+  const filteredItems = useMemo(() => {
+    if (filter === "all") return items;
+    return items.filter((i) => i.mode === filter);
+  }, [items, filter]);
+
+  // Keep selection valid even if items are deleted or cleared.
+  const validSelectedItems = useMemo(() => {
+    const byId = new Map(items.map((i) => [i.id, i]));
+    return selectedIds
+      .map((id) => byId.get(id))
+      .filter((x): x is TryOnHistoryItem => Boolean(x))
+      .slice(0, 2);
+  }, [items, selectedIds]);
+
+  const validSelectedIdSet = useMemo(
+    () => new Set(validSelectedItems.map((i) => i.id)),
+    [validSelectedItems],
+  );
+
+  const enlargedItem = useMemo(
+    () => (enlargedId ? items.find((i) => i.id === enlargedId) ?? null : null),
+    [items, enlargedId],
+  );
+
+  // Lightbox focus trap, background inert/aria-hidden, Escape close, scroll lock, and focus restore.
+  useModalA11y({
+    open: Boolean(enlargedItem && ready),
+    containerRef: lightboxDialogRef,
+    initialFocusRef: lightboxCloseRef,
+    onClose: closeLightbox,
+  });
+
+  function toggleCompareSelect(id: string) {
+    setSelectedIds((prev) => {
+      const existing = prev.filter((x) => items.some((item) => item.id === x));
+      if (existing.includes(id)) {
+        return existing.filter((x) => x !== id);
+      }
+      if (existing.length >= 2) {
+        // Keep the most recent selection and replace the older one for frictionless switching.
+        return [existing[1], id];
+      }
+      return [...existing, id];
+    });
+  }
+
+  function compareLatestTwo() {
+    const source = filteredItems.length >= 2 ? filteredItems : items;
+    if (source.length < 2) return;
+    setSelectedIds([source[0].id, source[1].id]);
+    setCompareOpen(true);
+  }
+
+  function handleDelete(id: string) {
+    removeEntry(id);
+    setSelectedIds((prev) => prev.filter((x) => x !== id));
+    if (enlargedId === id) setEnlargedId(null);
+  }
+
+  function handleConfirmClearAll() {
+    clearAll();
+    setSelectedIds([]);
+    setCompareOpen(false);
+    setEnlargedId(null);
+    setConfirmClear(false);
+  }
+
+  async function handleShare(item: TryOnHistoryItem) {
+    const expired = currentNow > 0 ? isLiveResultExpired(item, currentNow) : isLiveResultExpired(item);
+    const outcome = await shareTryOnResult({
+      mode: item.mode,
+      productName: item.productName,
+      productId: item.productId,
+      liveResultUrl: item.resultUrl,
+      expired,
+    });
+    if (outcome.status === "cancelled" || !outcome.message) return;
+
+    setShareFeedback((prev) => ({ ...prev, [item.id]: outcome.message }));
+    const existingTimer = shareTimersRef.current.get(item.id);
+    if (existingTimer) window.clearTimeout(existingTimer);
+    const timer = window.setTimeout(() => {
+      setShareFeedback((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      shareTimersRef.current.delete(item.id);
+    }, 3500);
+    shareTimersRef.current.set(item.id, timer);
+  }
+
+  const comparePair =
+    validSelectedItems.length === 2
+      ? ([validSelectedItems[0], validSelectedItems[1]] as const)
+      : null;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 pb-24 sm:px-6 sm:py-10">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">
+            Local device history
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            My Try-Ons{" "}
+            {hydrated && count > 0 && <span className="text-accent">({count})</span>}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/65 sm:text-base">
+            Review your recent virtual try-ons, enlarge details, download or share result links, and
+            compare any two looks side by side.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/#studio"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
+          >
+            + New try-on
+          </Link>
+          {hydrated && items.length >= 2 && (
+            <button
+              type="button"
+              onClick={compareLatestTwo}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-accent hover:text-accent active:scale-[0.98]"
+            >
+              Compare latest 2
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Privacy & local storage transparency bar */}
+      <section
+        aria-label="Privacy and device storage notice"
+        className="mt-6 rounded-3xl bg-white p-4 ring-1 ring-ink/10 sm:p-5"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-sm font-semibold text-ink">
+              History stored on this device — no account or database
+            </p>
+            <p className="text-xs leading-relaxed text-ink/65 sm:text-sm">
+              Your try-on history (up to {MAX_TRYON_HISTORY} items, including compact derived
+              preview thumbnails of finished results) stays in this browser&apos;s{" "}
+              <code className="rounded bg-cream px-1 py-0.5 font-mono text-[11px] text-ink">
+                localStorage
+              </code>{" "}
+              on this device — we do not store your history in an account or database. Your original
+              raw uploaded photo is never saved in history or shared. Live AI result images are
+              hosted by Clothsy (up to 24 hours; links may expire sooner) and loaded through this
+              app&apos;s server image optimizer when viewed; simulated previews are clearly labelled{" "}
+              <strong>SIMULATED — NOT AI</strong>.
+            </p>
+          </div>
+
+          {hydrated && count > 0 && (
+            <div className="shrink-0">
+              {!confirmClear ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-red-700 ring-1 ring-red-200 transition hover:bg-red-50 hover:ring-red-300 sm:text-sm"
+                >
+                  Clear all history
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Confirm clearing try-on history">
+                  <button
+                    type="button"
+                    onClick={handleConfirmClearAll}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-red-600 px-4 text-xs font-semibold text-white transition hover:bg-red-700 sm:text-sm"
+                  >
+                    Confirm delete all ({count})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-cream px-4 text-xs font-semibold text-ink ring-1 ring-ink/15 transition hover:ring-ink sm:text-sm"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Quota / storage warning if triggered */}
+      {storageNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-950 ring-1 ring-amber-200 sm:text-sm"
+        >
+          <p className="min-w-0 flex-1">{storageNotice}</p>
+          <button
+            type="button"
+            onClick={dismissStorageNotice}
+            className="inline-flex min-h-[44px] items-center rounded-full px-3 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Main content */}
+      {!ready ? (
+        <div className="mt-8 rounded-[2rem] bg-white p-8 text-center ring-1 ring-ink/10 sm:p-10">
+          <p className="text-sm font-medium text-ink/60">
+            Loading try-ons saved on this device…
+          </p>
+          <p className="mt-2 text-xs text-ink/50">
+            Nothing here yet? Head to the{" "}
+            <Link href="/#studio" className="font-semibold text-accent underline">
+              fitting room
+            </Link>{" "}
+            to try on your first piece.
+          </p>
+        </div>
+      ) : count === 0 ? (
+        /* Empty state */
+        <section
+          aria-label="Empty try-on history"
+          className="mt-8 rounded-[2rem] bg-white p-8 text-center ring-1 ring-ink/10 sm:p-12"
+        >
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cream text-ink/45 ring-1 ring-ink/10">
+            <svg
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 8.5a2.5 2.5 0 1 1 2.5-2.5" />
+              <path d="M12 8.5V10" />
+              <path d="M12 10 4.2 16.8A1.6 1.6 0 0 0 5.4 19.5h13.2a1.6 1.6 0 0 0 1.2-2.7L12 10Z" />
+            </svg>
+          </div>
+          <h2 className="mt-4 font-display text-2xl font-semibold text-ink">
+            No try-ons saved yet
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
+            Every time you complete a virtual try-on — live AI or demo simulated preview — it will
+            appear right here so you can compare outfits side by side, download, or share the link.
+          </p>
+          <ol className="mx-auto mt-5 flex max-w-lg flex-wrap items-center justify-center gap-2 text-xs font-medium text-ink/70">
+            <li className="rounded-full bg-cream px-3 py-1.5 ring-1 ring-ink/10">
+              1 · Pick a sample or upload your photo
+            </li>
+            <li aria-hidden="true" className="text-ink/35">
+              →
+            </li>
+            <li className="rounded-full bg-cream px-3 py-1.5 ring-1 ring-ink/10">
+              2 · Try on any garment
+            </li>
+            <li aria-hidden="true" className="text-ink/35">
+              →
+            </li>
+            <li className="rounded-full bg-cream px-3 py-1.5 ring-1 ring-ink/10">
+              3 · Review &amp; compare here
+            </li>
+          </ol>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/#studio"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
+            >
+              Try your first piece →
+            </Link>
+            <Link
+              href="/shop"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full px-6 text-sm font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink"
+            >
+              Browse the shop
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Filter + selection hint bar */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter try-ons by mode">
+              {(
+                [
+                  { id: "all" as const, label: `All (${count})` },
+                  { id: "live" as const, label: `AI-generated (${liveCount})` },
+                  { id: "mock" as const, label: `Simulated (${mockCount})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={filter === tab.id}
+                  onClick={() => setFilter(tab.id)}
+                  className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-semibold transition sm:text-sm ${
+                    filter === tab.id
+                      ? "bg-ink text-white"
+                      : "bg-white text-ink ring-1 ring-ink/15 hover:ring-ink"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-ink/60 sm:text-sm" aria-live="polite">
+              Tip: tap <strong>Compare</strong> on any two cards to view them side by side.
+            </p>
+          </div>
+
+          {filteredItems.length === 0 ? (
+            <div className="mt-6 rounded-3xl bg-white p-8 text-center ring-1 ring-ink/10">
+              <p className="text-sm text-ink/65">
+                No {filter === "live" ? "AI-generated" : "simulated"} try-ons in your history yet.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFilter("all")}
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-accent"
+              >
+                Show all ({count})
+              </button>
+            </div>
+          ) : (
+            /* Result grid — 1 col at 390px for generous >=44px controls, 2 col sm, 3 col lg */
+            <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredItems.map((item) => {
+                const displaySrc = getDisplayImageSrc(item, currentNow);
+                const downloadSrc = getDownloadableSrc(item, currentNow);
+                const expiry = formatExpiryStatus(item, currentNow);
+                const liveLinkUnavailable =
+                  item.mode === "live" && (expiry.expired || !item.resultUrl);
+                const badge = modeBadgeFor(item);
+                const selectedIdx = validSelectedItems.findIndex((s) => s.id === item.id);
+                const isSelected = validSelectedIdSet.has(item.id);
+                const feedback = shareFeedback[item.id];
+
+                return (
+                  <li
+                    key={item.id}
+                    className={`flex flex-col overflow-hidden rounded-3xl bg-white transition ${
+                      isSelected
+                        ? "ring-2 ring-accent shadow-[0_18px_45px_-25px_rgba(194,65,12,0.45)]"
+                        : "ring-1 ring-ink/10 hover:shadow-[0_18px_45px_-28px_rgba(28,25,23,0.4)]"
+                    }`}
+                  >
+                    {/* Image / Enlarge trigger */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowGarmentCompare(false);
+                        setEnlargedId(item.id);
+                      }}
+                      aria-label={`Enlarge try-on result for ${item.productName}`}
+                      className="group relative block aspect-[3/4] w-full cursor-zoom-in overflow-hidden bg-cream text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                    >
+                      {displaySrc ? (
+                        <SafeImage
+                          src={displaySrc}
+                          alt={
+                            item.mode === "live"
+                              ? `AI-generated try-on of ${item.productName}`
+                              : `Simulated preview of ${item.productName} (not a real AI try-on)`
+                          }
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className={`object-contain bg-cream transition duration-500 group-hover:scale-[1.02] ${
+                            expiry.expired ? "opacity-75" : ""
+                          }`}
+                        />
+                      ) : (
+                        <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                          {item.garmentImageUrl && (
+                            <div className="relative h-28 w-20 overflow-hidden rounded-xl ring-1 ring-ink/10">
+                              <SafeImage
+                                src={item.garmentImageUrl}
+                                alt={item.productName}
+                                fill
+                                sizes="80px"
+                                className="object-cover opacity-80"
+                              />
+                            </div>
+                          )}
+                          <div>
+                            <p className="text-sm font-semibold text-ink">
+                              {expiry.expired
+                                ? "Live link expired (24h)"
+                                : "Preview thumbnail unavailable"}
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-ink/60">
+                              {expiry.expired
+                                ? "Clothsy AI result links expire within 24 hours (and may expire sooner). Open the product to try it on again."
+                                : "Try-on metadata was saved, but this browser could not cache a thumbnail."}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Mode badge */}
+                      <span
+                        className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-xs ${badge.className}`}
+                      >
+                        {badge.text}
+                      </span>
+
+                      {/* Selected order pill */}
+                      {isSelected && (
+                        <span className="absolute right-3 top-3 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
+                          Compare #{selectedIdx + 1}
+                        </span>
+                      )}
+
+                      <span className="absolute bottom-3 right-3 rounded-full bg-ink/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition group-hover:bg-ink">
+                        Enlarge
+                      </span>
+                    </button>
+
+                    {/* Details + Controls */}
+                    <div className="flex flex-1 flex-col p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          {item.productId ? (
+                            <Link
+                              href={`/product/${encodeURIComponent(item.productId)}`}
+                              className="line-clamp-2 text-sm font-semibold text-ink hover:text-accent"
+                            >
+                              {item.productName}
+                            </Link>
+                          ) : (
+                            <p className="line-clamp-2 text-sm font-semibold text-ink">
+                              {item.productName}
+                            </p>
+                          )}
+                          <p className="mt-0.5 text-xs text-ink/60">
+                            {item.productPrice !== null
+                              ? `${formatPrice(item.productPrice)}${item.productBrand ? ` · ${item.productBrand}` : ""}`
+                              : "Your uploaded garment"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 space-y-1 text-xs">
+                        <p className="text-ink/55">
+                          <time dateTime={new Date(item.createdAt).toISOString()}>
+                            {formatTimestamp(item.createdAt)}
+                          </time>
+                        </p>
+                        <p
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                            expiry.expired
+                              ? "bg-red-50 text-red-800 ring-1 ring-red-200"
+                              : expiry.expiringSoon
+                                ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+                                : item.mode === "live"
+                                  ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
+                                  : "bg-cream text-ink/70 ring-1 ring-ink/10"
+                          }`}
+                        >
+                          {expiry.label}
+                        </p>
+                      </div>
+
+                      {/* Share feedback */}
+                      <div aria-live="polite" className="min-h-[1.25rem] pt-1.5">
+                        {feedback && (
+                          <p className="text-xs font-medium text-accent">{feedback}</p>
+                        )}
+                      </div>
+
+                      {/* Action buttons — all >=44px touch targets */}
+                      <div className="mt-auto grid grid-cols-2 gap-2 pt-2">
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          aria-label={
+                            isSelected
+                              ? `Remove ${item.productName} from comparison`
+                              : `Select ${item.productName} to compare`
+                          }
+                          onClick={() => toggleCompareSelect(item.id)}
+                          className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected
+                              ? "bg-accent text-white"
+                              : "bg-cream text-ink ring-1 ring-ink/15 hover:ring-ink"
+                          }`}
+                        >
+                          {isSelected ? `✓ Selected (#${selectedIdx + 1})` : "Compare"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleShare(item)}
+                          disabled={liveLinkUnavailable}
+                          aria-label={`Share ${item.productName} try-on link`}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          {liveLinkUnavailable ? "Link expired" : "Share link"}
+                        </button>
+
+                        {downloadSrc ? (
+                          <a
+                            href={downloadSrc}
+                            download={downloadFileName(item)}
+                            target={downloadSrc.startsWith("http") ? "_blank" : undefined}
+                            rel={downloadSrc.startsWith("http") ? "noreferrer" : undefined}
+                            aria-label={`Download try-on image of ${item.productName}`}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-3 text-xs font-semibold text-white transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          >
+                            Download
+                          </a>
+                        ) : (
+                          <Link
+                            href={item.productId ? `/product/${encodeURIComponent(item.productId)}` : "/#studio"}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-3 text-xs font-semibold text-white transition hover:bg-accent"
+                          >
+                            Try again →
+                          </Link>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.id)}
+                          aria-label={`Delete ${item.productName} from My Try-Ons`}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-semibold text-red-700 ring-1 ring-red-200 transition hover:bg-red-50 hover:ring-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+
+      {/* Sticky Compare Bar when 1 or 2 history items are selected */}
+      {validSelectedItems.length > 0 && (
+        <div
+          role="region"
+          aria-label="Compare selected try-on results"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-ink text-white shadow-[0_-8px_30px_-12px_rgba(28,25,23,0.55)]"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:flex-nowrap sm:px-6 sm:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+              <span className="shrink-0 text-xs font-bold text-white sm:text-sm">
+                Compare ({validSelectedItems.length}/2)
+              </span>
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                {validSelectedItems.map((s, idx) => (
+                  <span
+                    key={s.id}
+                    title={s.productName}
+                    className="max-w-[7.5rem] truncate rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white/90 ring-1 ring-white/15 sm:max-w-[14rem]"
+                  >
+                    #{idx + 1} {s.productName}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                disabled={validSelectedItems.length < 2}
+                onClick={() => setCompareOpen(true)}
+                className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold transition sm:text-sm ${
+                  validSelectedItems.length === 2
+                    ? "bg-accent text-white hover:bg-white hover:text-ink"
+                    : "cursor-not-allowed bg-white/15 text-white/50"
+                }`}
+              >
+                {validSelectedItems.length === 2 ? "Compare 2 try-ons" : "Pick 1 more"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3.5 text-xs font-semibold text-white/85 ring-1 ring-white/25 transition hover:bg-white/10 hover:text-white sm:text-sm"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Single-item Enlarge Lightbox (portaled to document.body for true inert background + focus trap) */}
+      {enlargedItem && ready && typeof document !== "undefined" && (() => {
+        const displaySrc = getDisplayImageSrc(enlargedItem, currentNow);
+        const downloadSrc = getDownloadableSrc(enlargedItem, currentNow);
+        const expiry = formatExpiryStatus(enlargedItem, currentNow);
+        const liveLinkUnavailable =
+          enlargedItem.mode === "live" && (expiry.expired || !enlargedItem.resultUrl);
+        const badge = modeBadgeFor(enlargedItem);
+        const canCompareGarment = Boolean(enlargedItem.garmentImageUrl && displaySrc);
+        const feedback = shareFeedback[enlargedItem.id];
+
+        return createPortal(
+          <div
+            ref={lightboxDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={lightboxTitleId}
+            tabIndex={-1}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-2.5 backdrop-blur-xs outline-none sm:p-5"
+            onClick={closeLightbox}
+          >
+            <div
+              className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-ink/15"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-ink/10 bg-cream/70 px-4 py-3.5 sm:px-6">
+                <div className="min-w-0 flex-1">
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}
+                  >
+                    {badge.text}
+                  </span>
+                  <h2 id={lightboxTitleId} className="mt-1.5 font-display text-lg font-semibold text-ink sm:text-2xl">
+                    {enlargedItem.productName}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink/60">
+                    {formatTimestamp(enlargedItem.createdAt)} · {expiry.label}
+                  </p>
+                </div>
+                <button
+                  ref={lightboxCloseRef}
+                  type="button"
+                  onClick={() => setEnlargedId(null)}
+                  aria-label="Close enlarged try-on"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-ink ring-1 ring-ink/15 transition hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                {canCompareGarment && showGarmentCompare ? (
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    <figure className="overflow-hidden rounded-2xl bg-cream ring-1 ring-ink/10">
+                      <div className="relative aspect-[3/4] w-full">
+                        <SafeImage
+                          src={enlargedItem.garmentImageUrl!}
+                          alt={`Catalogue photo of ${enlargedItem.productName}`}
+                          fill
+                          sizes="(max-width: 640px) 46vw, 340px"
+                          className="object-cover"
+                        />
+                        <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                          Catalogue garment
+                        </span>
+                      </div>
+                    </figure>
+                    <figure className="overflow-hidden rounded-2xl bg-cream ring-1 ring-ink/10">
+                      <div className="relative aspect-[3/4] w-full">
+                        <SafeImage
+                          src={displaySrc!}
+                          alt={
+                            enlargedItem.mode === "live"
+                              ? `AI-generated try-on of ${enlargedItem.productName}`
+                              : `Simulated preview of ${enlargedItem.productName} (not AI)`
+                          }
+                          fill
+                          sizes="(max-width: 640px) 46vw, 340px"
+                          className="object-contain bg-cream"
+                        />
+                        <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                          {enlargedItem.mode === "live" ? "AI try-on" : "Simulated preview"}
+                        </span>
+                      </div>
+                    </figure>
+                  </div>
+                ) : (
+                  <div className="mx-auto max-w-md overflow-hidden rounded-2xl bg-cream ring-1 ring-ink/10">
+                    {displaySrc ? (
+                      <div className="relative aspect-[3/4] w-full">
+                        <SafeImage
+                          src={displaySrc}
+                          alt={
+                            enlargedItem.mode === "live"
+                              ? `AI-generated try-on of ${enlargedItem.productName}`
+                              : `Simulated preview of ${enlargedItem.productName} (not AI)`
+                          }
+                          fill
+                          sizes="(max-width: 640px) 92vw, 448px"
+                          className="object-contain bg-cream"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex aspect-[3/4] flex-col items-center justify-center p-6 text-center">
+                        <p className="text-sm font-semibold text-ink">
+                          {expiry.expired ? "Live result link expired (24h)" : "Preview unavailable"}
+                        </p>
+                        <p className="mt-1 max-w-xs text-xs text-ink/60">
+                          {expiry.expired
+                            ? "Live Clothsy URLs work for up to 24 hours (and may expire sooner). Try this garment on again to generate a fresh image."
+                            : "No local thumbnail could be cached for this entry."}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {enlargedItem.tryOnId && (
+                  <p className="mt-3 text-center text-xs text-ink/55">
+                    Try-on ID:{" "}
+                    <code className="rounded bg-cream px-1.5 py-0.5 font-mono text-[11px] select-all">
+                      {enlargedItem.tryOnId}
+                    </code>
+                  </p>
+                )}
+
+                <div aria-live="polite" className="mt-2 min-h-[1.25rem] text-center">
+                  {feedback && <p className="text-xs font-semibold text-accent">{feedback}</p>}
+                </div>
+
+                {/* Lightbox actions — all >=44px */}
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  {canCompareGarment && (
+                    <button
+                      type="button"
+                      aria-pressed={showGarmentCompare}
+                      onClick={() => setShowGarmentCompare((v) => !v)}
+                      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold transition ${
+                        showGarmentCompare
+                          ? "bg-accent text-white"
+                          : "bg-cream text-ink ring-1 ring-ink/15 hover:ring-ink"
+                      }`}
+                    >
+                      {showGarmentCompare ? "Single view" : "Compare with garment"}
+                    </button>
+                  )}
+
+                  {downloadSrc && (
+                    <a
+                      href={downloadSrc}
+                      download={downloadFileName(enlargedItem)}
+                      target={downloadSrc.startsWith("http") ? "_blank" : undefined}
+                      rel={downloadSrc.startsWith("http") ? "noreferrer" : undefined}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-4 text-xs font-semibold text-white transition hover:bg-accent"
+                    >
+                      Download image
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={liveLinkUnavailable}
+                    onClick={() => void handleShare(enlargedItem)}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {liveLinkUnavailable ? "Link expired" : "Share link"}
+                  </button>
+
+                  {enlargedItem.productId && (
+                    <Link
+                      href={`/product/${encodeURIComponent(enlargedItem.productId)}`}
+                      onClick={closeLightbox}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink"
+                    >
+                      View product →
+                    </Link>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(enlargedItem.id)}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-red-700 ring-1 ring-red-200 transition hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        );
+      })()}
+
+      {/* Two-item Comparison Modal */}
+      {comparePair && ready && (
+        <TryOnCompareModal
+          open={compareOpen}
+          onClose={() => setCompareOpen(false)}
+          heading="Compare two try-ons"
+          description="View side by side or switch to Slider mode to inspect fit and styling."
+          left={toComparePane(comparePair[0], "Look A", currentNow)}
+          right={toComparePane(comparePair[1], "Look B", currentNow)}
+          defaultView="side-by-side"
+          allowSwap
+        />
+      )}
+    </div>
+  );
+}

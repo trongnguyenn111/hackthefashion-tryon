@@ -6,7 +6,9 @@ import ModeBadge from "@/components/ModeBadge";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
 import { CompareProvider } from "@/lib/compare";
+import { TryOnHistoryProvider } from "@/lib/tryOnHistory";
 import { WishlistNavLink } from "@/components/WishlistButton";
+import TryOnHistoryNavLink from "@/components/TryOnHistoryNavLink";
 import CartDrawer from "@/components/CartDrawer";
 import { CartButton } from "@/components/CartButtons";
 import BackToTop from "@/components/BackToTop";
@@ -70,40 +72,43 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CartProvider>
           <WishlistProvider>
             <CompareProvider>
-              <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-3">
-                  <Link href="/" className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-ink sm:text-lg">
-                    Velvet <span className="text-accent">&amp;</span> Thread
-                    <span className="ml-2 hidden rounded-full bg-ink px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-white lg:inline-block">
-                      AI Fitting Room
-                    </span>
-                  </Link>
-                  <nav className="flex min-w-0 items-center gap-0.5 text-sm font-medium max-sm:w-full max-sm:flex-wrap max-sm:justify-start sm:gap-2">
-                    <Link href="/" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                      Studio
+              <TryOnHistoryProvider>
+                <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/90 backdrop-blur">
+                  <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2.5 lg:flex-nowrap lg:gap-4 sm:px-6 sm:py-3">
+                    <Link href="/" className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-ink sm:text-lg">
+                      Velvet <span className="text-accent">&amp;</span> Thread
+                      <span className="ml-2 hidden rounded-full bg-ink px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-white lg:inline-block">
+                        AI Fitting Room
+                      </span>
                     </Link>
-                    <Link href="/shop" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                      Shop
-                    </Link>
-                    <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                      Lookbook
-                    </Link>
-                    <Link href="/style-finder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3">
-                      Style Finder
-                    </Link>
-                    <WishlistNavLink />
-                    <CartButton />
-                    <ModeBadge />
-                  </nav>
-                </div>
-              </header>
+                    <nav className="flex min-w-0 items-center gap-0.5 text-sm font-medium max-lg:w-full max-lg:flex-wrap max-lg:justify-start sm:gap-1.5 lg:gap-2">
+                      <Link href="/" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
+                        Studio
+                      </Link>
+                      <Link href="/shop" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
+                        Shop
+                      </Link>
+                      <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
+                        Lookbook
+                      </Link>
+                      <Link href="/style-finder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
+                        Style Finder
+                      </Link>
+                      <TryOnHistoryNavLink />
+                      <WishlistNavLink />
+                      <CartButton />
+                      <ModeBadge />
+                    </nav>
+                  </div>
+                </header>
 
-              <main id="main" tabIndex={-1} className="flex-1 outline-none">
-                {children}
-              </main>
+                <main id="main" tabIndex={-1} className="flex-1 outline-none">
+                  {children}
+                </main>
 
-              <BackToTop />
-              <CartDrawer />
+                <BackToTop />
+                <CartDrawer />
+              </TryOnHistoryProvider>
             </CompareProvider>
           </WishlistProvider>
         </CartProvider>
@@ -144,6 +149,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     </Link>
                   </li>
                   <li>
+                    <Link href="/my-tryons" className="hover:text-accent">
+                      My Try-Ons
+                    </Link>
+                  </li>
+                  <li>
                     <Link href="/wishlist" className="hover:text-accent">
                       Your wishlist
                     </Link>
@@ -163,9 +173,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div>
                 <p className="text-sm font-semibold text-ink">Your photos, your rules</p>
                 <p className="mt-2 text-sm leading-relaxed text-ink/60">
-                  Photos are sent to the Clothsy AI try-on service only with your consent, and are
-                  deleted automatically. Only try on photos of adults who have agreed. Try-on images
-                  are AI-generated.
+                  Original uploaded photos are processed only with your consent and never saved to
+                  our server or shared. Derived result thumbnails stay in this browser&apos;s{" "}
+                  <code className="rounded bg-cream px-1 py-0.5 font-mono text-[11px] text-ink">
+                    localStorage
+                  </code>{" "}
+                  — clear them anytime in{" "}
+                  <Link href="/my-tryons" className="underline hover:text-accent">
+                    My Try-Ons
+                  </Link>
+                  . Live AI result images are hosted by Clothsy (up to 24h) and loaded through this
+                  app&apos;s server when viewed. Only use photos of consenting adults.
                 </p>
               </div>
             </div>

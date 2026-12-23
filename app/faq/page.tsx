@@ -44,7 +44,8 @@ const FAQS: Faq[] = [
   {
     id: "photo-storage",
     q: "Is my photo saved?",
-    a: "Your photo is only sent after you tick the consent box — the server rejects any try-on without it. This site does not save your photo to a database or to disk, and it is not kept in your browser's storage. In demo mode the photo goes to our server and straight back to your browser to draw the simulated preview; it is not sent to Clothsy. In live mode it is uploaded to the Clothsy AI service only to generate your try-on, and the consent notice states photos are processed by Clothsy AI and deleted automatically. Only use photos of adults who have agreed to the try-on.",
+    a: "Your photo is only sent after you tick the consent box — the server rejects any try-on without it. This site never saves your original raw uploaded photo to a database or to disk, and never stores or shares it in history. Under My Try-Ons, your browser's localStorage on this device keeps up to 24 history entries (garment metadata, timestamp, active Clothsy result link while valid, and a compact derived preview thumbnail of the finished result — which shows the rendered look — so you can review or compare without an account). You can delete individual items or clear all history anytime. In demo mode, your photo goes to our server and straight back to your browser to draw the clearly labelled simulated preview; it is not sent to Clothsy. In live mode, your photo is uploaded to the Clothsy AI service only to generate your try-on and uploaded photos are deleted automatically; finished live AI result images are hosted by Clothsy for up to 24 hours (links may expire sooner) and loaded through this app's server (Next.js Image Optimizer) when viewed in your browser. Only use photos of adults who have agreed to the try-on.",
+    link: { href: "/my-tryons", label: "Open My Try-Ons" },
   },
   {
     id: "own-garment",

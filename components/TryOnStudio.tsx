@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import BeforeAfter from "@/components/BeforeAfter";
+import TryOnCompareModal from "@/components/TryOnCompareModal";
 import { PRODUCTS, SAMPLE_PEOPLE, type Product } from "@/lib/products";
 import { formatPrice } from "@/lib/formatPrice";
 import { getStoredSamplePhoto, setStoredSamplePhoto, clearStoredSamplePhoto } from "@/lib/personPhoto";
 import SizePills from "@/components/SizePills";
 import { defaultSizeFor, useCart } from "@/lib/cart";
+import {
+  LIVE_LINK_TTL_MS,
+  createCompactThumbnail,
+  useTryOnHistory,
+} from "@/lib/tryOnHistory";
+import { shareTryOnResult } from "@/lib/shareTryOn";
 
 // Try-on lifecycle in the UI:
 //   working  → POST /api/tryon in flight (mock: whole simulated run; live:
@@ -17,6 +25,7 @@ import { defaultSizeFor, useCart } from "@/lib/cart";
 //              shows the try-on id + a manual "Check status" button
 //   done / error → final states
 type Phase = "idle" | "working" | "pending" | "timeout" | "done" | "error";
+type HistorySaveStatus = "idle" | "saving" | "saved" | "failed";
 
 const PROGRESS_STEPS = [
   "Uploading your photo securely…",
@@ -108,7 +117,8 @@ function liveResultFrom(outcome: { resultUrl: string; tryOnId: string; message?:
     resultUrl: outcome.resultUrl,
     tryOnId: outcome.tryOnId,
     title,
-    message: outcome.message ?? "AI-generated try-on image. Result link works for 24 hours.",
+    message:
+      "AI-generated try-on image hosted by Clothsy. Result link works for up to 24 hours (may expire sooner).",
   };
 }
 
@@ -351,7 +361,9 @@ export default function TryOnStudio({
   const [mode, setMode] = useState<"live" | "mock" | null>(null);
   const [simulatedUrl, setSimulatedUrl] = useState<string | null>(null);
   const [simulatedFailed, setSimulatedFailed] = useState(false);
-  const [shareState, setShareState] = useState<"idle" | "shared" | "copied" | "unsupported">("idle");
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [historySaveStatus, setHistorySaveStatus] = useState<HistorySaveStatus>("idle");
+  const [compareOpen, setCompareOpen] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -362,17 +374,81 @@ export default function TryOnStudio({
     { product: Product; result: TryOnResponse; simulatedUrl: string | null }[]
   >([]);
   const { addItem, addLook } = useCart();
+  const {
+    count: historyCount,
+    storageNotice,
+    dismissStorageNotice,
+    addEntry: addHistoryEntry,
+    attachThumbnail: attachHistoryThumbnail,
+  } = useTryOnHistory();
   const personInputRef = useRef<HTMLInputElement>(null);
   const garmentInputRef = useRef<HTMLInputElement>(null);
   const startedAtRef = useRef(0); // when the shopper clicked "Try on"
   const pollStartedRef = useRef(0); // when auto-polling began (202 received)
   const pendingTitleRef = useRef("Garment");
+  const pendingGarmentRef = useRef<Product | null>(null);
+  const activeRunIdRef = useRef(0);
+  const savedRunsRef = useRef<Set<string>>(new Set());
+  const shareTimerRef = useRef<number | null>(null);
   const resultColRef = useRef<HTMLDivElement>(null);
-const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
 
-function focusResult() {
-  resultHeadingRef.current?.focus();
-}
+  function focusResult() {
+    resultHeadingRef.current?.focus();
+  }
+
+  /** Save a completed live try-on once into local "My Try-Ons" history, anchoring
+   *  expiry conservatively to when the try-on job started (so late manual status checks
+   *  never show an optimistic 24h countdown), then best-effort cache a compact thumbnail. */
+  const recordLiveHistory = useCallback(
+    (outcome: { resultUrl: string; tryOnId: string }, title: string) => {
+      const dedupeKey = `live:${outcome.tryOnId}`;
+      if (savedRunsRef.current.has(dedupeKey)) return;
+      savedRunsRef.current.add(dedupeKey);
+
+      const submittedProduct = pendingGarmentRef.current;
+      const now = Date.now();
+      const jobAnchor =
+        pollStartedRef.current > 0
+          ? pollStartedRef.current
+          : startedAtRef.current > 0
+            ? startedAtRef.current
+            : now;
+      const conservativeAnchor = Math.min(jobAnchor, now);
+
+      const saved = addHistoryEntry({
+        mode: "live",
+        createdAt: now,
+        expiresAt: conservativeAnchor + LIVE_LINK_TTL_MS,
+        expiryExact: false,
+        tryOnId: outcome.tryOnId,
+        productId: submittedProduct?.id ?? null,
+        productName: submittedProduct?.name ?? title,
+        productBrand: submittedProduct?.brand ?? null,
+        productPrice: submittedProduct?.price ?? null,
+        productCategory: submittedProduct?.category ?? null,
+        garmentImageUrl: submittedProduct?.image ?? null,
+        resultUrl: outcome.resultUrl,
+        thumbnailDataUrl: null,
+      });
+
+      setHistorySaveStatus(saved.persisted ? "saved" : "failed");
+
+      if (saved.id) {
+        const targetId = saved.id;
+        void createCompactThumbnail(outcome.resultUrl).then((thumb) => {
+          if (thumb) attachHistoryThumbnail(targetId, thumb);
+        });
+      }
+    },
+    [addHistoryEntry, attachHistoryThumbnail],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     fetch("/api/tryon")
@@ -442,6 +518,7 @@ function focusResult() {
       switch (outcome.kind) {
         case "success":
           setResult(liveResultFrom(outcome, pendingTitleRef.current));
+          recordLiveHistory(outcome, pendingTitleRef.current);
           setResultSeq((n) => n + 1);
           setPendingId(null);
           setPollNote(null);
@@ -478,38 +555,77 @@ function focusResult() {
       controller.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [phase, pendingId]);
+  }, [phase, pendingId, recordLiveHistory]);
 
   // Mock mode: composite a SIMULATED preview (person + garment overlay)
   // once the server returns the person's photo. Never for live results.
-  // The sync resets below are intentional: when a new result arrives the old
-  // composite must clear before the async canvas build for the new one.
-  /* eslint-disable react-hooks/set-state-in-effect */
+  // Also records the completed simulated run into local "My Try-Ons" history
+  // once per run (with a compact thumbnail of the SIMULATED composite — never
+  // saving the shopper's raw original photo as a result URL).
   useEffect(() => {
     if (result?.mode !== "mock" || !result.resultUrl) return;
-    const garmentSrc = garment?.image ?? garmentPreview ?? result.garmentImageUrl ?? null;
-    if (!garmentSrc) {
-      setSimulatedFailed(true);
-      return;
-    }
+    const submittedProduct = pendingGarmentRef.current ?? garment;
+    const title = result.title ?? submittedProduct?.name ?? "Garment";
+    const runKey = `mock:${activeRunIdRef.current}:${resultSeq}`;
     let cancelled = false;
-    setSimulatedUrl(null);
-    setSimulatedFailed(false);
-    setShareState("idle");
-    buildSimulatedPreview(result.resultUrl, garmentSrc, garment?.category)
-      .then((url) => {
-        if (!cancelled && url) setSimulatedUrl(url);
-        else if (!cancelled) setSimulatedFailed(true);
-      })
-      .catch(() => {
-        if (!cancelled) setSimulatedFailed(true);
+
+    const saveMockOnce = (thumbnailDataUrl: string | null) => {
+      if (cancelled || savedRunsRef.current.has(runKey)) return;
+      savedRunsRef.current.add(runKey);
+      const saved = addHistoryEntry({
+        mode: "mock",
+        createdAt: Date.now(),
+        expiresAt: null,
+        tryOnId: null,
+        productId: submittedProduct?.id ?? null,
+        productName: submittedProduct?.name ?? title,
+        productBrand: submittedProduct?.brand ?? null,
+        productPrice: submittedProduct?.price ?? null,
+        productCategory: submittedProduct?.category ?? null,
+        garmentImageUrl: submittedProduct?.image ?? null,
+        // Never persist the shopper's raw photo URL in resultUrl.
+        resultUrl: null,
+        thumbnailDataUrl,
       });
+      setHistorySaveStatus(saved.persisted ? "saved" : "failed");
+    };
+
+    const garmentSrc = submittedProduct?.image ?? garmentPreview ?? result.garmentImageUrl ?? null;
+    const personResultUrl = result.resultUrl;
+
+    async function buildAndSave() {
+      if (!garmentSrc) {
+        await Promise.resolve();
+        if (cancelled) return;
+        setSimulatedFailed(true);
+        saveMockOnce(null);
+        return;
+      }
+      try {
+        const url = await buildSimulatedPreview(personResultUrl, garmentSrc, submittedProduct?.category);
+        if (cancelled) return;
+        if (url) {
+          setSimulatedUrl(url);
+          const compactThumb = await createCompactThumbnail(url);
+          if (!cancelled) saveMockOnce(compactThumb);
+        } else {
+          setSimulatedFailed(true);
+          saveMockOnce(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setSimulatedFailed(true);
+          saveMockOnce(null);
+        }
+      }
+    }
+
+    void buildAndSave();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result?.resultUrl, result?.mode, resultSeq]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   function onPersonFile(file: File | undefined) {
     if (!file) return;
@@ -528,6 +644,7 @@ function focusResult() {
     reader.onload = () => setPersonPreview(reader.result as string);
     reader.readAsDataURL(file);
     setResult(null);
+    setHistorySaveStatus("idle");
     setError(null);
   }
 
@@ -548,6 +665,7 @@ function focusResult() {
     reader.onload = () => setGarmentPreview(reader.result as string);
     reader.readAsDataURL(file);
     setResult(null);
+    setHistorySaveStatus("idle");
     setError(null);
   }
 
@@ -556,6 +674,7 @@ function focusResult() {
     setPersonPreview(url);
     setPersonSampleUrl(url);
     setResult(null);
+    setHistorySaveStatus("idle");
     setError(null);
     setStoredSamplePhoto(url);
   }
@@ -573,6 +692,8 @@ function focusResult() {
       setError("Please tick the consent box — we need your OK before processing a photo of you.");
       return;
     }
+    activeRunIdRef.current += 1;
+    pendingGarmentRef.current = garment;
     startedAtRef.current = Date.now();
     setElapsedSec(0);
     setPhase("working");
@@ -582,7 +703,9 @@ function focusResult() {
     setResult(null);
     setSimulatedUrl(null);
     setSimulatedFailed(false);
-    setShareState("idle");
+    setShareNote(null);
+    setHistorySaveStatus("idle");
+    setCompareOpen(false);
     setPendingId(null);
 
     try {
@@ -622,8 +745,19 @@ function focusResult() {
       if (!res.ok || !data.ok || !data.resultUrl) {
         throw new Error(data.error ?? "The try-on failed. Please try again.");
       }
+      setSimulatedUrl(null);
+      setSimulatedFailed(false);
+      setShareNote(null);
       setResult(data);
       setResultSeq((n) => n + 1);
+      if (data.mode === "live" && data.tryOnId) {
+        recordLiveHistory(
+          { resultUrl: data.resultUrl, tryOnId: data.tryOnId },
+          data.title ?? garment?.name ?? "Garment",
+        );
+      } else {
+        setHistorySaveStatus("saving");
+      }
       setPhase("done");
       focusResult();
     } catch (e) {
@@ -644,6 +778,7 @@ function focusResult() {
       switch (outcome.kind) {
         case "success":
           setResult(liveResultFrom(outcome, pendingTitleRef.current));
+          recordLiveHistory(outcome, pendingTitleRef.current);
           setResultSeq((n) => n + 1);
           setPendingId(null);
           setPhase("done");
@@ -670,43 +805,23 @@ function focusResult() {
     }
   }
 
-  /** Share the try-on result: native share sheet when available (image file
-   *  for the mock composite, link for live results), clipboard fallback. */
+  /** Privacy-safe sharing: Web Share API when available, clipboard fallback.
+   *  Never shares the shopper's original photo — only the result/product link
+   *  and garment name (clearly labelled SIMULATED in mock mode). */
   async function shareResult() {
     if (!result?.resultUrl) return;
-    const shareUrl =
-      result.mode === "mock" ? (simulatedUrl ?? result.resultUrl) : result.resultUrl;
-    const title = result.title ?? "My AI try-on";
-    const text = `I tried on ${title} with the Velvet & Thread AI fitting room`;
-    try {
-      if (typeof navigator !== "undefined" && "share" in navigator) {
-        if (shareUrl.startsWith("data:")) {
-          const blob = await (await fetch(shareUrl)).blob();
-          const file = new File([blob], "try-on.jpg", { type: "image/jpeg" });
-          if (navigator.canShare?.({ files: [file] })) {
-            await navigator.share({ files: [file], title, text });
-            setShareState("shared");
-            return;
-          }
-        } else {
-          await navigator.share({ title, text, url: shareUrl });
-          setShareState("shared");
-          return;
-        }
-      }
-      throw new Error("no-share");
-    } catch (e) {
-      // User dismissed the share sheet: do nothing. Any other failure:
-      // fall back to copying the link.
-      if (e instanceof Error && e.name === "AbortError") return;
-      try {
-        const link = shareUrl.startsWith("http") ? shareUrl : window.location.href;
-        await navigator.clipboard.writeText(link);
-        setShareState("copied");
-      } catch {
-        setShareState("unsupported");
-      }
-    }
+    const isMock = result.mode === "mock";
+    const outcome = await shareTryOnResult({
+      mode: isMock ? "mock" : "live",
+      productName: garment?.name ?? result.title ?? "Velvet & Thread garment",
+      productId: garment?.id ?? null,
+      liveResultUrl: isMock ? null : result.resultUrl,
+      expired: false,
+    });
+    if (outcome.status === "cancelled" || !outcome.message) return;
+    setShareNote(outcome.message);
+    if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = window.setTimeout(() => setShareNote(null), 3500);
   }
 
   function resetAll() {
@@ -722,7 +837,9 @@ function focusResult() {
     setError(null);
     setSimulatedUrl(null);
     setSimulatedFailed(false);
-    setShareState("idle");
+    setShareNote(null);
+    setHistorySaveStatus("idle");
+    setCompareOpen(false);
     setPendingId(null);
     setPollNote(null);
     setElapsedSec(0);
@@ -759,7 +876,9 @@ function focusResult() {
     setError(null);
     setSimulatedUrl(null);
     setSimulatedFailed(false);
-    setShareState("idle");
+    setShareNote(null);
+    setHistorySaveStatus("idle");
+    setCompareOpen(false);
     setPhase("idle");
   }
 
@@ -827,8 +946,9 @@ function focusResult() {
                 <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">Required</span>
               </div>
               <p className="mt-1 text-sm text-ink/60">
-                One adult, full-length, facing the camera, good light. Your photo is sent to the try-on
-                service only — never stored on this site.
+                One adult, full-length, facing the camera, good light. Your original photo is used
+                only for this try-on and is never saved on our server; derived result thumbnails are
+                stored locally in this browser under My Try-Ons.
               </p>
               <UploadButton
                 label={personPreview ? "Change photo" : "Upload your photo"}
@@ -982,6 +1102,7 @@ function focusResult() {
                       setGarmentFile(null);
                       setGarmentPreview(null);
                       setResult(null);
+                      setHistorySaveStatus("idle");
                       setError(null);
                     }}
                     className={`group overflow-hidden rounded-2xl text-left ring-2 transition ${
@@ -1056,10 +1177,20 @@ function focusResult() {
 
         {/* Right: result */}
         <div ref={resultColRef} className="flex scroll-mt-20 flex-col">
-          <h3 ref={resultHeadingRef} tabIndex={-1} className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">3</span>
-            Your try-on
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 ref={resultHeadingRef} tabIndex={-1} className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">3</span>
+              Your try-on
+            </h3>
+            {historyCount > 0 && (
+              <Link
+                href="/my-tryons"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-cream px-3.5 text-xs font-semibold text-ink ring-1 ring-ink/15 transition hover:ring-accent hover:text-accent"
+              >
+                My Try-Ons ({historyCount}) →
+              </Link>
+            )}
+          </div>
           <div
             aria-live="polite"
             className="mt-3 flex flex-1 flex-col overflow-hidden rounded-3xl bg-cream ring-1 ring-ink/10"
@@ -1227,38 +1358,94 @@ function focusResult() {
                 <div className="border-t border-ink/10 bg-white p-4">
                   <p className="text-sm font-semibold text-ink">{result.title}</p>
                   <p className="mt-0.5 text-xs text-ink/60">{result.message}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <a
-                      href={result.mode === "mock" ? (simulatedUrl ?? result.resultUrl) : result.resultUrl}
-                      download="try-on.jpg"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 text-xs ring-1 ${
+                      historySaveStatus === "failed"
+                        ? "bg-amber-50 text-amber-950 ring-amber-200"
+                        : historySaveStatus === "saved"
+                          ? "bg-emerald-50/70 text-emerald-950 ring-emerald-200/80"
+                          : "bg-cream text-ink/70 ring-ink/10"
+                    }`}
+                  >
+                    <span>
+                      {historySaveStatus === "saved"
+                        ? "Saved to My Try-Ons on this device (history & local result thumbnail)."
+                        : historySaveStatus === "failed"
+                          ? "Could not save to My Try-Ons on this device (visible for this session only)."
+                          : "Saving to My Try-Ons on this device…"}
+                    </span>
+                    <Link
+                      href="/my-tryons"
+                      className="font-semibold text-accent underline-offset-2 hover:underline"
                     >
-                      Download image
-                    </a>
+                      View &amp; compare{historyCount > 0 ? ` (${historyCount})` : ""} →
+                    </Link>
+                  </div>
+                  {storageNotice && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-950 ring-1 ring-amber-200"
+                    >
+                      <p className="min-w-0 flex-1">{storageNotice}</p>
+                      <button
+                        type="button"
+                        onClick={dismissStorageNotice}
+                        className="inline-flex min-h-[44px] items-center rounded-full px-3 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
+                  <div aria-live="polite" className="mt-2 min-h-[1rem]">
+                    {shareNote && (
+                      <p className="text-xs font-semibold text-accent">{shareNote}</p>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(result.mode !== "mock" || Boolean(simulatedUrl)) && (
+                      <a
+                        href={result.mode === "mock" ? simulatedUrl! : result.resultUrl}
+                        download={result.mode === "mock" ? "simulated-try-on.jpg" : "ai-try-on.jpg"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-4 text-xs font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
+                      >
+                        Download image
+                      </a>
+                    )}
+                    {(result.mode !== "mock" || Boolean(simulatedUrl)) && (
+                      <button
+                        type="button"
+                        onClick={() => setCompareOpen(true)}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink active:scale-[0.98]"
+                      >
+                        Enlarge &amp; compare
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={shareResult}
-                      className="rounded-full px-4 py-2 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink active:scale-[0.98]"
+                      onClick={() => void shareResult()}
+                      aria-label={
+                        result.mode === "mock"
+                          ? "Share simulated preview link (original photo is never shared)"
+                          : "Share AI try-on result link (original photo is never shared)"
+                      }
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink active:scale-[0.98]"
                     >
-                      {shareState === "shared"
-                        ? "Shared ✓"
-                        : shareState === "copied"
-                          ? "Link copied ✓"
-                          : shareState === "unsupported"
-                            ? "Sharing unavailable"
-                            : "Share result"}
+                      {result.mode === "mock" ? "Share simulated link" : "Share result link"}
                     </button>
                     {garment && (
                       <>
-                        <a
-                          href={`/product/${garment.id}`}
-                          className="rounded-full px-4 py-2 text-xs font-semibold text-ink ring-1 ring-ink/20 hover:ring-ink"
+                        <Link
+                          href={`/product/${encodeURIComponent(garment.id)}`}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-ink ring-1 ring-ink/20 hover:ring-ink"
                         >
                           View product →
-                        </a>
-                        <div className="flex w-full flex-wrap items-center gap-2">
+                        </Link>
+                        <div className="flex w-full flex-wrap items-center gap-2 pt-1">
                           <span className="text-xs font-medium text-ink/60">Size</span>
                           <SizePills
                             small
@@ -1271,7 +1458,7 @@ function focusResult() {
                         <button
                           type="button"
                           onClick={() => addItem(garment, activeSize)}
-                          className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent px-4 text-xs font-semibold text-white hover:bg-ink"
                         >
                           Add to cart — Size {activeSize} · {formatPrice(garment.price)}
                         </button>
@@ -1356,6 +1543,22 @@ function focusResult() {
               </div>
             )}
           </div>
+          {!result?.resultUrl && storageNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 ring-1 ring-amber-200"
+            >
+              <p className="min-w-0 flex-1">{storageNotice}</p>
+              <button
+                type="button"
+                onClick={dismissStorageNotice}
+                className="inline-flex min-h-[44px] items-center rounded-full px-3 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
           <p className="mt-3 text-xs leading-relaxed text-ink/45">
             Powered by the Clothsy AI try-on API. Live try-on images are AI-generated and labelled as
             such; demo-mode previews are simulated illustrations, labelled SIMULATED — NOT AI. Only use
@@ -1363,6 +1566,43 @@ function focusResult() {
           </p>
         </div>
       </div>
+
+      {/* Enlarged Before / After comparison modal (Original photo vs Try-on result) */}
+      {result?.resultUrl && (result.mode !== "mock" || Boolean(simulatedUrl)) && (
+        <TryOnCompareModal
+          open={compareOpen}
+          onClose={() => setCompareOpen(false)}
+          heading="Enlarged comparison"
+          description="Compare your original photo with the try-on result side by side or with the slider."
+          left={{
+            label: "Your photo",
+            title: "Original photo",
+            subtitle: "Stays in this browser session only",
+            imageSrc: personPreview ?? result.resultUrl,
+            imageAlt: "Your original photo",
+            badge: null,
+          }}
+          right={{
+            label: result.mode === "mock" ? "Simulated preview" : "AI try-on",
+            title: garment?.name ?? result.title ?? "Garment",
+            subtitle:
+              result.mode === "mock"
+                ? "Demo illustration — not a real AI try-on"
+                : "AI-generated via Clothsy · link valid up to 24h (may expire sooner)",
+            imageSrc: result.mode === "mock" ? simulatedUrl : result.resultUrl,
+            imageAlt:
+              result.mode === "mock"
+                ? `Simulated preview of you wearing ${result.title ?? "the garment"} (not AI)`
+                : `AI-generated try-on of you wearing ${result.title ?? "the garment"}`,
+            badge:
+              result.mode === "mock"
+                ? { text: "SIMULATED PREVIEW — NOT AI", className: "bg-amber-400 text-amber-950" }
+                : { text: "AI-GENERATED TRY-ON", className: "bg-emerald-500 text-white" },
+            productHref: garment ? `/product/${encodeURIComponent(garment.id)}` : null,
+          }}
+          defaultView="side-by-side"
+        />
+      )}
     </div>
   );
 }
