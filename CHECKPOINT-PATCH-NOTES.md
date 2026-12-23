@@ -593,3 +593,72 @@ stopped afterwards):
   step navigation on iPhone Safari, print view) was not run in this
   environment — verified by build + curl + SSR HTML only.
 - **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+
+---
+
+## TryOn r9 — Checkpoint Before / After Presentation Page (Dec 24, 2026 — Muse Spark)
+
+Presentation page for the Checkpoint 15%: an honest before/after a judge can
+present from, contrasting the 6 Dec 2026 baseline with the Checkpoint-week
+build. No commit / push / deploy in this pass; no Clothsy call, no credit
+spent.
+
+### Baseline, verified from git (not memory)
+- Baseline commit `5b91928` (Dec 6, 2026, "Round 19: English try-on studio
+  labels + full-length sample portraits"); its tree was inspected directly.
+- It was already a working storefront: 9 page routes (Studio, Shop,
+  Lookbook, Style Finder, Compare, Wishlist, About, FAQ, product pages),
+  sample portraits, labelled simulated previews, basic Studio sharing, and
+  the same 31-piece catalogue (6 pieces carrying a verified `shopUrl`;
+  `git diff 5b91928..HEAD -- lib/products.ts` adds only the optional
+  `sizeChart` type field — no piece, price or photo changed).
+- Absent at baseline (grep/tree-verified): `/my-tryons`, `/outfit-builder`,
+  `/demo`, `/offline`, web app manifest, service worker, guided demo,
+  share card, "Source unavailable" / "size data unavailable" labels.
+  Present-but-weaker: generic chest/foot charts + height/weight "Good
+  match" in `SizeFit`; wishlist share silently filtering unknown ids;
+  catalogue photo hosts missing from `images.remotePatterns`.
+
+### What changed
+- **Page (`app/before-after/page.tsx`, new, static):** header crediting the
+  baseline honestly; at-a-glance cards (page routes 9 → 14 including this
+  page; catalogue 31 → 31; verified listing links 6 of 31 counted from the
+  live catalogue at build time via `resolveProductSource`, so current
+  counts cannot drift); 8 Before/After rows (result history, guided
+  SIMULATED demo + judge checklist, compare-to-shop source links, share
+  card + ids-only wishlist, outfit builder, honest size labels, PWA
+  offline shell, catalogue images/a11y), each with a ≥44px link to the
+  live feature; and a "What deliberately did not change" section (same
+  catalogue/pipeline, AI only when live, demo checkout, live try-on and
+  physical-device install explicitly not re-measured this week). No
+  performance, sales or user numbers are claimed anywhere on the page.
+- **Wiring:** footer Explore link ("Checkpoint: Before / After"),
+  `app/sitemap.ts` entry (priority 0.8), background link from `/demo`,
+  README feature row.
+- **Unchanged:** catalogue data, `lib/clothsy.ts`, `app/api/tryon/route.ts`;
+  no Clothsy credit spent; pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `15.9s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `4.8s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack, no `CLOTHSY_API_KEY`) | Pass — 52/52 static pages (51 before + `/before-after`); compile `5.2s`, TS `8.6s`, static gen `4.0s` | `21.3s` |
+
+Local production server (`next start -p 3129`, no key, stopped afterwards):
+- `/before-after` → `HTTP 200` (`64,578 bytes`, `0.335s`) — SSR HTML
+  contains "Before / After: Checkpoint week", baseline commit `5b91928`,
+  "9 → 14", "6 of 31", "Source unavailable", SIMULATED labels, the
+  `removed-piece-demo` wishlist link and live-feature links
+  (`/my-tryons`, `/outfit-builder`, `/offline`, `/demo`)
+- `/demo` → `HTTP 200` (`49,897 bytes`, `0.020s`, links to `/before-after`);
+  `/sitemap.xml` → `HTTP 200` (`9,254 bytes`, includes `/before-after`);
+  `/api/tryon` → `HTTP 200` (`30 bytes`, mock mode, no key, no credit)
+
+### Not yet measured
+- **Real browser tap-through** of the page (row links on iPhone Safari,
+  presentation projection at 390px) was not run in this environment —
+  verified by build + curl + SSR HTML only.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.

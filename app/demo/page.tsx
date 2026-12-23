@@ -152,6 +152,13 @@ export default function DemoPage() {
           Catalogue at a glance, counted from the live data on this page: {PRODUCTS.length} pieces,{" "}
           {verified.length} with a verified original-listing link, {PRODUCTS.length - verified.length}{" "}
           honestly shown as source unavailable. Background:{" "}
+          <Link
+            href="/before-after"
+            className="font-semibold text-accent underline-offset-2 hover:underline"
+          >
+            Checkpoint Before / After
+          </Link>{" "}
+          ·{" "}
           <Link href="/about" className="font-semibold text-accent underline-offset-2 hover:underline">
             About
           </Link>{" "}

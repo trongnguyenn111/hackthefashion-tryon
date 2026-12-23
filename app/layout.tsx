@@ -194,6 +194,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     </Link>
                   </li>
                   <li>
+                    <Link href="/before-after" className="hover:text-accent">
+                      Checkpoint: Before / After
+                    </Link>
+                  </li>
+                  <li>
                     <Link href="/about" className="hover:text-accent">
                       About
                     </Link>
