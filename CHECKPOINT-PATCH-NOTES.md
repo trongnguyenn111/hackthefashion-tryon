@@ -120,3 +120,67 @@ Local production server (`CLOTHSY_API_KEY=` empty, port 3107) HTTP checks:
   not run in this environment (verified by build + SSR HTML + resolver assertions + CORS
   headers only).
 - **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+
+---
+
+## TryOn r3 — Result Share Card (Dec 24, 2026 — Muse Spark)
+
+Written by **Muse Spark** (Gemini Neon + Claude Antigravity were both out of quota for
+this round). No commit / push / deploy in this pass; no Clothsy call, no credit spent.
+
+### What changed
+- **Share-card core (`lib/shareCard.ts`, new):** builds a 1080×1350 PNG on a canvas entirely
+  on-device from the **saved derived result thumbnail only** (`thumbnailDataUrl`, validated by
+  the existing `isSafeThumbnailDataUrl`; the shopper's original photo is never an input and the
+  live Clothsy result URL is never fetched, so the card still works after the 24h link expires).
+  The thumbnail is drawn contain-fit (never cropped) under a Velvet & Thread header with an
+  honest **AI-GENERATED** (live) / **SIMULATED — NOT AI** (mock) badge, followed by the garment
+  name, real catalogue price + brand, and shop link — all resolved from the real catalogue by
+  stable `productId` via the r2 resolver: the verified original-listing `shopUrl` where the
+  catalogue carries one (6 of 31 pieces, labelled "Original listing"), otherwise the internal
+  product page labelled "Velvet & Thread product page" (never passed off as the original
+  listing), and for custom/unknown garments "Source unavailable" with an honest
+  "Price unavailable" line — no price or link is ever invented. Footer carries the r2
+  visualization disclaimer ("AI visualization, not a fit or size recommendation." /
+  simulated equivalent) and "Card image: saved result thumbnail · original photo not included".
+  Because the source thumbnail is <=280px wide, the card image is softer than a full-res
+  result — stated on the card itself rather than hidden.
+- **Delivery:** Web Share API **with files** when `navigator.canShare({ files })` accepts the
+  PNG `File` (title + honest share text with name, catalogue price, disclaimer and shop link);
+  shopper cancelling the sheet is silent; any other share failure — or no file-share support —
+  falls back to downloading the PNG. No saved thumbnail → honest feedback message, no card.
+- **Wired into My Try-Ons (`components/MyTryOnsClient.tsx`):** "Share card (PNG)" button
+  (>=44px, busy state "Making card…", shared aria-live feedback) on every history card and in
+  the enlarge lightbox, next to the existing "Share link". Header + privacy copy updated to say
+  share cards are drawn on-device from the saved thumbnail with catalogue name/price/shop link.
+- **Unchanged:** `lib/products.ts` (no synthetic products/prices/images), `lib/clothsy.ts`,
+  `app/api/tryon/route.ts`, existing link sharing (`lib/shareTryOn.ts`); pre-existing dirty
+  files (`RESOURCES.md`, `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `6.0s` |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `14.3s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack) | Pass — 47/47 static pages (incl. `○ /my-tryons`); compile `3.3s`, TS `4.6s`, static gen `3.4s` | `14.3s` |
+| Share-card model assertions | Compiled `lib/shareCard.ts` (+ deps) to `/tmp`, ran Node assertions | Pass (245 assertions: all 31 catalogue products — name/price/brand exactly from catalogue, 6 with verified `shopUrl` link to exactly that URL labelled "Original listing", 25 link to the labelled internal product page; mock badge/disclaimer/share text say NOT AI; unknown id + custom garment → "Source unavailable", no invented price/link; null/remote/malformed/non-image thumbnails → `unavailable` without touching canvas) | `<1s` |
+
+Local production server (`CLOTHSY_API_KEY=` empty, port 3109, stopped after test) HTTP checks:
+- `/` → `HTTP 200` (`198,320 bytes`, `0.017s`)
+- `/my-tryons` → `HTTP 200` (`25,143 bytes`, `0.005s`) — SSR HTML contains the updated
+  share-card privacy copy (the "Share card (PNG)" button itself renders client-side once a
+  saved try-on exists in `localStorage`, so it is not in SSR HTML)
+- `/product/lomon-sherpa-fleece-vest` → `HTTP 200` (`65,610 bytes`, `0.018s`)
+- `/api/tryon` → `HTTP 200` (`30 bytes`, `0.037s`, body `{"mode":"mock","hasKey":false}`)
+
+### Not yet measured
+- **Real physical iPhone / iOS Safari:** Web Share file sheet (PNG attachment), PNG-download
+  fallback behaviour, and card layout from a real saved thumbnail were not run on a physical
+  device — iOS Safari file-share support varies by version, which is exactly why the download
+  fallback exists.
+- **Interactive browser click-through** of "Share card (PNG)" (canvas render, share sheet,
+  download) was not run in this environment (verified by build + SSR HTML + model assertions
+  only); canvas text wrapping/ellipsis at 1080×1350 still wants one visual check with a long
+  product name + long Shopee listing URL.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.

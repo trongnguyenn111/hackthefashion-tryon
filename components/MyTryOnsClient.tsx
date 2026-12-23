@@ -15,6 +15,7 @@ import {
   type TryOnHistoryItem,
 } from "@/lib/tryOnHistory";
 import { shareTryOnResult } from "@/lib/shareTryOn";
+import { shareTryOnCard } from "@/lib/shareCard";
 import { formatPrice } from "@/lib/formatPrice";
 import { useModalA11y } from "@/lib/useModalA11y";
 import ProductSource from "@/components/ProductSource";
@@ -96,6 +97,7 @@ export default function MyTryOnsClient() {
   const [showGarmentCompare, setShowGarmentCompare] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<Record<string, string>>({});
+  const [shareCardBusyId, setShareCardBusyId] = useState<string | null>(null);
   // Client-only clock (never evaluated during SSR) for honest 24h expiry labels.
   const [now, setNow] = useState<number | null>(null);
 
@@ -202,6 +204,22 @@ export default function MyTryOnsClient() {
     setConfirmClear(false);
   }
 
+  function showShareFeedback(itemId: string, message: string) {
+    if (!message) return;
+    setShareFeedback((prev) => ({ ...prev, [itemId]: message }));
+    const existingTimer = shareTimersRef.current.get(itemId);
+    if (existingTimer) window.clearTimeout(existingTimer);
+    const timer = window.setTimeout(() => {
+      setShareFeedback((prev) => {
+        const next = { ...prev };
+        delete next[itemId];
+        return next;
+      });
+      shareTimersRef.current.delete(itemId);
+    }, 3500);
+    shareTimersRef.current.set(itemId, timer);
+  }
+
   async function handleShare(item: TryOnHistoryItem) {
     const expired = currentNow > 0 ? isLiveResultExpired(item, currentNow) : isLiveResultExpired(item);
     const shareSource = resolveProductSource(item.productId, item.productName);
@@ -212,20 +230,31 @@ export default function MyTryOnsClient() {
       liveResultUrl: item.resultUrl,
       expired,
     });
-    if (outcome.status === "cancelled" || !outcome.message) return;
+    if (outcome.status === "cancelled") return;
+    showShareFeedback(item.id, outcome.message);
+  }
 
-    setShareFeedback((prev) => ({ ...prev, [item.id]: outcome.message }));
-    const existingTimer = shareTimersRef.current.get(item.id);
-    if (existingTimer) window.clearTimeout(existingTimer);
-    const timer = window.setTimeout(() => {
-      setShareFeedback((prev) => {
-        const next = { ...prev };
-        delete next[item.id];
-        return next;
+  // Share card (r3): PNG drawn on-device from the saved derived result
+  // thumbnail + catalogue name/price/shop link, honestly labelled
+  // AI-GENERATED or SIMULATED — NOT AI. The original photo is never an
+  // input. Web Share with files when supported, PNG download otherwise.
+  // Works after the live 24h link expires, as long as a thumbnail was saved.
+  async function handleShareCard(item: TryOnHistoryItem) {
+    if (shareCardBusyId) return;
+    setShareCardBusyId(item.id);
+    try {
+      const outcome = await shareTryOnCard({
+        mode: item.mode,
+        productId: item.productId,
+        recordedName: item.productName,
+        thumbnailDataUrl: item.thumbnailDataUrl,
       });
-      shareTimersRef.current.delete(item.id);
-    }, 3500);
-    shareTimersRef.current.set(item.id, timer);
+      if (outcome.status !== "cancelled") {
+        showShareFeedback(item.id, outcome.message);
+      }
+    } finally {
+      setShareCardBusyId(null);
+    }
   }
 
   const comparePair =
@@ -246,8 +275,8 @@ export default function MyTryOnsClient() {
             {hydrated && count > 0 && <span className="text-accent">({count})</span>}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/65 sm:text-base">
-            Review your recent virtual try-ons, enlarge details, download or share result links, and
-            compare any two looks side by side.
+            Review your recent virtual try-ons, enlarge details, download, share a result link or a
+            share card, and compare any two looks side by side.
           </p>
           <p className="mt-1.5 text-xs font-medium text-ink/55">
             {AI_VISUALIZATION_DISCLAIMER} Simulated previews are labelled SIMULATED — NOT AI.
@@ -290,7 +319,9 @@ export default function MyTryOnsClient() {
                 localStorage
               </code>{" "}
               on this device — we do not store your history in an account or database. Your original
-              raw uploaded photo is never saved in history or shared. Live AI result images are
+              raw uploaded photo is never saved in history or shared — share cards are drawn on this
+              device from the saved result thumbnail only, with the catalogue name, price and shop
+              link. Live AI result images are
               hosted by Clothsy (up to 24 hours; links may expire sooner) and loaded through this
               app&apos;s server image optimizer when viewed; simulated previews are clearly labelled{" "}
               <strong>SIMULATED — NOT AI</strong>.
@@ -485,6 +516,7 @@ export default function MyTryOnsClient() {
                 const selectedIdx = validSelectedItems.findIndex((s) => s.id === item.id);
                 const isSelected = validSelectedIdSet.has(item.id);
                 const feedback = shareFeedback[item.id];
+                const shareCardBusy = shareCardBusyId === item.id;
 
                 return (
                   <li
@@ -647,6 +679,16 @@ export default function MyTryOnsClient() {
                           className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           {liveLinkUnavailable ? "Link expired" : "Share link"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleShareCard(item)}
+                          disabled={shareCardBusy}
+                          aria-label={`Share a PNG card for ${item.productName} (saved result thumbnail, catalogue price and shop link; original photo is never included)`}
+                          className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent/10 px-3 text-xs font-semibold text-accent ring-1 ring-accent/40 transition hover:bg-accent hover:text-white disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          {shareCardBusy ? "Making card…" : "Share card (PNG)"}
                         </button>
 
                         {downloadSrc ? (
@@ -910,6 +952,16 @@ export default function MyTryOnsClient() {
                     className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {liveLinkUnavailable ? "Link expired" : "Share link"}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={shareCardBusyId === enlargedItem.id}
+                    onClick={() => void handleShareCard(enlargedItem)}
+                    aria-label={`Share a PNG card for ${enlargedItem.productName} (saved result thumbnail, catalogue price and shop link; original photo is never included)`}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent/10 px-4 text-xs font-semibold text-accent ring-1 ring-accent/40 transition hover:bg-accent hover:text-white disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {shareCardBusyId === enlargedItem.id ? "Making card…" : "Share card (PNG)"}
                   </button>
 
                   {enlargedSource.productHref && (
