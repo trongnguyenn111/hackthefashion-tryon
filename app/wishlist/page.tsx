@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import SafeImage from "@/components/SafeImage";
 import ProductCard from "@/components/ProductCard";
-import { getProduct, type Product } from "@/lib/products";
+import { resolveProductSource } from "@/lib/productSource";
 import { useWishlist } from "@/lib/wishlist";
+import { decodeWishlistShare, encodeWishlistShareUrl } from "@/lib/wishlistShare";
 
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
@@ -35,14 +36,47 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
+/**
+ * Per-piece shop links (TryOn r7): the internal shop page for every real
+ * catalogue piece, plus the verified original listing only where the
+ * catalogue carries a `shopUrl` — otherwise "Original listing unavailable",
+ * never a guessed URL.
+ */
+function ShopLinks({ productId }: { productId: string }) {
+  const source = resolveProductSource(productId);
+  if (!source.product || !source.productHref) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pt-2 text-sm font-semibold">
+      <Link href={source.productHref} className="text-ink underline-offset-4 hover:text-accent hover:underline">
+        View in shop →
+      </Link>
+      {source.originalListingUrl ? (
+        <a
+          href={source.originalListingUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-ink/70 underline-offset-4 hover:text-accent hover:underline"
+        >
+          Original listing ↗
+        </a>
+      ) : (
+        <span className="font-medium text-ink/45">Original listing unavailable</span>
+      )}
+    </div>
+  );
+}
+
 function WishlistInner() {
   const { products, count, clear, addMany } = useWishlist();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const rawIds = searchParams.get("ids");
+  // Accept repeated ?ids= params as well as one comma-separated value.
+  const rawIds = searchParams.has("ids") ? searchParams.getAll("ids").join(",") : null;
 
   const [savedQuery, setSavedQuery] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -51,27 +85,26 @@ function WishlistInner() {
     };
   }, []);
 
-  const sharedProducts = useMemo(() => {
-    if (rawIds === null) return null;
-    const uniqueIds = Array.from(
-      new Set(
-        rawIds
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-      ),
-    );
-    return uniqueIds
-      .map((id) => getProduct(id))
-      .filter((p): p is Product => Boolean(p));
-  }, [rawIds]);
-
-  const isSharedView =
-    sharedProducts !== null && sharedProducts.length > 0 && savedQuery !== rawIds;
+  // Opening a share link restores the list from the encoded productIds.
+  // Ids that no longer resolve stay visible as unavailable (r7) instead of
+  // silently dropping out — including when *every* id is unavailable.
+  const shared = useMemo(
+    () => (rawIds === null ? null : decodeWishlistShare(rawIds)),
+    [rawIds],
+  );
+  const isSharedView = shared !== null && savedQuery !== rawIds;
+  const sharedProducts = shared?.available.flatMap((e) => (e.product ? [e.product] : [])) ?? [];
 
   async function handleShare() {
-    const url = `${window.location.origin}/wishlist?ids=${products.map((p) => p.id).join(",")}`;
+    // Only real catalogue productIds are encoded — no name, email, cart
+    // sizes/quantities, or photos ever enter the link.
+    const url = encodeWishlistShareUrl(
+      window.location.origin,
+      products.map((p) => p.id),
+    );
+    setShareUrl(url);
     const ok = await copyToClipboard(url);
+    setCopyFailed(!ok);
     if (ok) {
       setCopied(true);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
@@ -80,20 +113,24 @@ function WishlistInner() {
   }
 
   function handleSaveAll() {
-    if (!sharedProducts) return;
-    addMany(sharedProducts.map((p) => p.id));
+    if (!shared || shared.available.length === 0) return;
+    addMany(shared.available.map((e) => e.id));
     setSavedQuery(rawIds);
     router.replace("/wishlist", { scroll: false });
   }
 
   const displayProducts = isSharedView ? sharedProducts : products;
+  const unavailable = isSharedView ? (shared?.unavailable ?? []) : [];
+  const showEmptyOwn = !isSharedView && count === 0;
+  const showEmptyShared = isSharedView && shared !== null && shared.entries.length === 0;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
         {isSharedView ? (
           <>
-            Shared wishlist <span className="text-accent">({sharedProducts.length})</span>
+            Shared wishlist{" "}
+            <span className="text-accent">({shared?.available.length ?? 0})</span>
           </>
         ) : (
           <>
@@ -110,23 +147,37 @@ function WishlistInner() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-white p-5 ring-1 ring-ink/10 sm:px-6">
           <p className="text-sm font-medium text-ink">
             This is a shared wishlist — these pieces were saved by someone else.
+            {unavailable.length > 0 && (
+              <>
+                {" "}
+                {unavailable.length} {unavailable.length === 1 ? "piece is" : "pieces are"} no
+                longer in the catalogue and marked unavailable below.
+              </>
+            )}
+            {shared !== null && shared.truncatedCount > 0 && (
+              <> {shared.truncatedCount} extra id(s) in the link were ignored (list cap).</>
+            )}
           </p>
           <button
             type="button"
             onClick={handleSaveAll}
-            className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink"
+            disabled={sharedProducts.length === 0}
+            className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-45"
           >
             Save all to my wishlist
           </button>
         </div>
       )}
 
-      {!isSharedView && count === 0 ? (
+      {showEmptyOwn || showEmptyShared ? (
         <div className="mt-10 rounded-[2rem] bg-white p-10 text-center ring-1 ring-ink/10">
-          <p className="font-display text-2xl font-semibold text-ink">Nothing saved yet</p>
+          <p className="font-display text-2xl font-semibold text-ink">
+            {showEmptyShared ? "This shared link has no pieces" : "Nothing saved yet"}
+          </p>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/60">
-            Tap the heart on any product to save it here. Saved pieces stay in this browser so you
-            can come back and try them on later.
+            {showEmptyShared
+              ? "The link carried no product ids, so there is nothing to restore. Ask for a fresh share link, or browse the shop."
+              : "Tap the heart on any product to save it here. Saved pieces stay in this browser so you can come back and try them on later."}
           </p>
           <Link
             href="/shop"
@@ -139,7 +190,28 @@ function WishlistInner() {
         <>
           <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
             {displayProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <div key={p.id}>
+                <ProductCard product={p} />
+                <ShopLinks productId={p.id} />
+              </div>
+            ))}
+            {unavailable.map((entry) => (
+              <article
+                key={entry.id}
+                aria-label={`Unavailable piece ${entry.id}`}
+                className="flex min-h-48 flex-col justify-center rounded-3xl border-2 border-dashed border-ink/20 bg-cream p-5 text-center"
+              >
+                <p className="text-xs font-bold uppercase tracking-wider text-ink/45">
+                  Unavailable
+                </p>
+                <p className="mt-2 text-sm font-semibold text-ink">
+                  No longer in the catalogue
+                </p>
+                <p className="mt-1 break-all font-mono text-xs text-ink/50">{entry.id}</p>
+                <p className="mt-2 text-xs leading-relaxed text-ink/55">
+                  This piece was in the shared link but cannot be restored or shopped anymore.
+                </p>
+              </article>
             ))}
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -168,22 +240,40 @@ function WishlistInner() {
               </>
             )}
           </div>
-          <div className="mt-6 flex items-center gap-3 rounded-3xl bg-white p-5 ring-1 ring-ink/10">
-            <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-ink/10">
-              <SafeImage
-                src={displayProducts[0].image}
-                alt={displayProducts[0].name}
-                fill
-                sizes="48px"
-                className="object-cover"
+          {!isSharedView && shareUrl && (
+            <div className="mt-4 rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+              <label htmlFor="wishlist-share-link" className="text-sm font-semibold text-ink">
+                {copyFailed
+                  ? "Copying failed — copy this link manually:"
+                  : "Share link (product ids only — no name, email, sizes, or photos):"}
+              </label>
+              <input
+                id="wishlist-share-link"
+                readOnly
+                value={shareUrl}
+                onFocus={(e) => e.currentTarget.select()}
+                className="mt-2 w-full rounded-xl border border-ink/15 bg-cream px-3 py-2 font-mono text-xs text-ink outline-none focus:border-accent"
               />
             </div>
-            <p className="text-sm leading-relaxed text-ink/70">
-              <strong className="text-ink">Tip:</strong> open any saved piece and try it on with your
-              photo — the fitting room is on every product page, and it remembers your photo while
-              you browse.
-            </p>
-          </div>
+          )}
+          {displayProducts.length > 0 && (
+            <div className="mt-6 flex items-center gap-3 rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+              <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-ink/10">
+                <SafeImage
+                  src={displayProducts[0].image}
+                  alt={displayProducts[0].name}
+                  fill
+                  sizes="48px"
+                  className="object-cover"
+                />
+              </div>
+              <p className="text-sm leading-relaxed text-ink/70">
+                <strong className="text-ink">Tip:</strong> open any saved piece and try it on with your
+                photo — the fitting room is on every product page, and it remembers your photo while
+                you browse.
+              </p>
+            </div>
+          )}
         </>
       )}
     </div>

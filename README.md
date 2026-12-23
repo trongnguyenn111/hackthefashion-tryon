@@ -23,6 +23,7 @@ and fit guidance that cuts returns.
 | Product-page try-on with the item pre-selected | `/product/[id]` |
 | Size & fit guidance (usual size adjusted by the catalogue fit label, always labelled **Low — rough estimate** with the reason; garment measurements shown only from a sourced `sizeChart` — none of the 31 catalogue pieces carries one, so every product page says **size data unavailable from source**, with the verified original listing linked for the 6 pieces that have one; no generic chest/foot/waist chart, no height/weight collected) | Product pages |
 | Cart + demo checkout (add to cart, shop the whole look, demo order confirmation — no payment, no card) | Header cart, product pages, lookbook |
+| **Shareable wishlist** — **Share wishlist** copies a link that encodes only real catalogue `productId`s (`/wishlist?ids=<id>,<id>`; no name, email, cart sizes/quantities, or photos). Opening it restores the shared list with **Save all to my wishlist**, a **View in shop** link per piece, and **Original listing** only where the catalogue carries a verified `shopUrl` (6 of 31 pieces; otherwise **Original listing unavailable** — same per-piece links in the cart drawer). Ids no longer in the catalogue stay visible as **Unavailable** instead of silently dropping out | `/wishlist`, header cart |
 | Shoppable lookbook — complete outfits, try each piece, shop the whole look | `/lookbook` |
 | Shop with category filter + search | `/shop` |
 | Demo / mock mode when no API key is set — clearly labelled mock results | Everywhere (header badge + banner) |

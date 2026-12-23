@@ -7,11 +7,33 @@ import { FREE_SHIPPING_THRESHOLD, useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { complementaryFor, getProduct } from "@/lib/products";
 import { formatPrice } from "@/lib/formatPrice";
+import { resolveProductSource } from "@/lib/productSource";
 
 /**
  * Cart drawer + demo checkout. No payment is taken: checkout is a demo
  * form (name + email only — never a card) that returns a demo order number.
  */
+/** Per-piece shop links (r7): internal shop page always; verified original
+ *  listing only where the catalogue carries a `shopUrl`, else unavailable. */
+function CartShopLinks({ productId, onNavigate }: { productId: string; onNavigate: () => void }) {
+  const source = resolveProductSource(productId);
+  if (!source.productHref) return null;
+  return (
+    <p className="mt-1 flex flex-wrap gap-x-3 text-xs font-semibold">
+      <Link href={source.productHref} onClick={onNavigate} className="text-ink underline-offset-4 hover:text-accent hover:underline">
+        View in shop →
+      </Link>
+      {source.originalListingUrl ? (
+        <a href={source.originalListingUrl} target="_blank" rel="noopener noreferrer" className="text-ink/60 underline-offset-4 hover:text-accent hover:underline">
+          Original listing ↗
+        </a>
+      ) : (
+        <span className="font-medium text-ink/40">Original listing unavailable</span>
+      )}
+    </p>
+  );
+}
+
 export default function CartDrawer() {
   const { lines, count, subtotal, shipping, total, isOpen, closeCart, removeItem, setSize, setQty, clear, addItem } = useCart();
   const { isWished, toggle: toggleWish } = useWishlist();
@@ -233,6 +255,7 @@ export default function CartDrawer() {
                       </label>
                       <span>· {formatPrice(l.product.price)} each</span>
                     </p>
+                    <CartShopLinks productId={l.product.id} onNavigate={close} />
                     <div className="mt-2 flex items-center gap-2">
                       <button type="button" aria-label="Decrease quantity" onClick={() => setQty(l.productId, l.size, l.qty - 1)} className="h-7 w-7 rounded-full ring-1 ring-ink/20 text-sm hover:ring-ink">−</button>
                       <span className="min-w-5 text-center text-sm font-semibold">{l.qty}</span>

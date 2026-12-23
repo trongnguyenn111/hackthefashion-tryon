@@ -430,3 +430,74 @@ Local production server (`CLOTHSY_API_KEY=` empty, port 3116, stopped after):
   via Share → Add to Home Screen; the in-app Install button simply won't
   appear there (by design, not faked).
 - **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+
+---
+
+## TryOn r7 — Shareable Wishlist Links + Per-Piece Shop Links (Dec 24, 2026 — Muse Spark)
+
+Audit of wishlist/cart sharing. Before r7 the share link was a plain
+`/wishlist?ids=a,b` join, unknown ids were silently filtered out (a link
+whose pieces had all left the catalogue fell back to the visitor's own
+wishlist with no explanation), there was no per-piece shop/original-listing
+link on the wishlist or in the cart, and a failed clipboard copy was silent.
+
+### What changed
+- **Encode (`lib/wishlistShare.ts`, new, pure):** `encodeWishlistSharePath/Url`
+  builds `/wishlist?ids=<encodeURIComponent(id)>,…` from **only real
+  catalogue `productId`s** (deduplicated, order preserved, cap 50). No name,
+  email, cart sizes/quantities, photos, or other personal data ever enters
+  the link; a stale local id cannot leak in as a fake entry.
+- **Decode/restore (`decodeWishlistShare` + `app/wishlist/page.tsx`):**
+  opening the link restores the shared list (repeated `?ids=` params also
+  accepted; ids trimmed, control chars stripped, length-capped at 96,
+  deduplicated, list-capped at 50 with the ignored count stated in the UI).
+  **Save all to my wishlist** saves only the available pieces.
+- **Unavailable, honestly:** an id that no longer resolves to a catalogue
+  piece stays in the grid as a dashed **Unavailable — No longer in the
+  catalogue** card showing the id, with no invented name/price/link and no
+  save action — including when every id in the link is unavailable (Save
+  all disabled) and when the link carries no ids at all (explicit empty
+  shared-link state instead of the visitor's own list).
+- **Shop link per piece (wishlist + cart drawer):** every available piece
+  gets **View in shop →** (internal `/product/<id>`) plus **Original
+  listing ↗** only where the catalogue carries a verified https `shopUrl`
+  (6 of 31 pieces, via the existing `resolveProductSource`); otherwise
+  **Original listing unavailable** — never a guessed URL, and the internal
+  page is never passed off as the original listing.
+- **Copy feedback:** Share shows the generated link in a selectable
+  read-only field labelled "product ids only — no name, email, sizes, or
+  photos", and says so plainly when clipboard copy fails (manual copy).
+- **Cart audit (unchanged behaviour, noted):** cart lines still resolve
+  against the real catalogue on load (unknown product / invalid size /
+  non-positive qty dropped before totals), and cart sizes/quantities are
+  never included in a wishlist share link. Catalogue data,
+  `lib/clothsy.ts`, and `app/api/tryon/route.ts` untouched; no Clothsy
+  credit spent; pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| Encode/decode harness | `npx tsc lib/wishlistShare.ts` to `/tmp` + Node assertions | Pass — real ids encoded/deduped, fake ids dropped on encode; mixed link `ao-dai-vietnam,removed-piece-2025,flygo-faux-fur-cropped-jacket` decodes 2 available + 1 unavailable (null product/href/shopUrl); `ao-dai-vietnam` shopUrl = verified Shopee listing, `flygo-…` shopUrl = null (unavailable, not guessed); all-unavailable, empty, null, 60-id cap (50 kept, 10 truncated), malformed `%` all handled | `<1s` |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings; one unused eslint-disable found and removed first) | `16.3s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `3.9s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack) | Pass — 50/50 static pages, `/wishlist` static; compile `5.4s`, TS `5.5s`, static gen `3.8s` | `18.1s` |
+
+Local production server on a fresh port (`next start -p 3117`; port 3107 was
+already held by a pre-existing server and was not used or killed):
+- `/wishlist` → `HTTP 200` (`25,341 bytes`, `0.048s`)
+- `/wishlist?ids=ao-dai-vietnam,removed-piece-2025,flygo-faux-fur-cropped-jacket`
+  → `HTTP 200` (`25,341 bytes`, `0.005s`); `?ids=gone-1,gone-2` → `HTTP 200`
+  (`25,341 bytes`, `0.004s`) — same static shell by design: the shared list
+  renders client-side from `useSearchParams` after hydration, so curl sees
+  the shell, not the restored/unavailable cards. The shipped client bundle
+  was grepped and does contain "No longer in the catalogue", "Original
+  listing unavailable", and "product ids only".
+- `/api/tryon` → `HTTP 200` (`30 bytes`, mock mode, no key, no credit)
+
+### Not yet measured
+- **Real browser tap-through** (copy on iPhone Safari, opening a shared
+  link in a second browser, Save-all persistence) was not run in this
+  environment — verified by unit harness + build + curl + bundle grep only.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
