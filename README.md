@@ -2,7 +2,8 @@
 
 An AI virtual try-on storefront built for **HackTheFashion Global'26** (Try-On Commerce track, Devpost).
 Shoppers upload a photo, pick a garment, and see themselves wearing it before they buy — with size
-and fit guidance that cuts returns.
+and fit guidance designed to help them decide first (returns impact has not been measured and is
+not claimed).
 
 - **Live demo / repo:** see the Devpost submission for the deployed link.
 - **Track:** Try-On Commerce
@@ -132,7 +133,7 @@ and the studio backs off accordingly. The client IP comes from the proxy-set
 
 ```bash
 npm run dev     # development server
-npm run build   # production build (type-check + lint + build)
+npm run build   # production build (type-check + build; lint is separate)
 npm run start   # serve the production build
 npm run lint    # eslint
 ```
@@ -162,12 +163,61 @@ npm run lint    # eslint
   verified listing URL for that exact `productId`; otherwise the UI says **Source unavailable**
   rather than guessing.
 
+## Checkpoint week (Dec 23–24, 2026, rounds r1–r16)
+
+Sixteen closing rounds on top of the 6 Dec baseline, each documented with its own
+verification table and "not yet measured" list in
+[CHECKPOINT-PATCH-NOTES.md](CHECKPOINT-PATCH-NOTES.md): r1 My Try-Ons
+history/compare/share · r2 compare-to-shop + guided SIMULATED demo · r3 share
+card · r4 outfit builder · r5 honest size data · r6 PWA/offline shell · r7
+shareable wishlist · r8 judge checklist (`/demo`) + image optimization · r9
+before/after page (`/before-after`) · r10 SEO/sitemap/honest JSON-LD · r11
+catalogue search/filter/sort · r12 light/dark + accessibility audit · r13
+Vietnamese/English interface · r14 measured bundle/image performance · r15
+security/privacy hardening · r16 docs sync + this video script. The 31-piece
+catalogue, the Clothsy pipeline and demo checkout did not change; AI labelling
+still appears only when a live Clothsy run produced the result.
+
+### Demo video script (1–3 min, target ≈2:30)
+
+Record in English UI; flip to Tiếng Việt once on camera. Never show an API key,
+`.env` file, or a real shopper's original photo, and keep every **SIMULATED —
+NOT AI** badge in frame.
+
+| Time | On screen | Say |
+| --- | --- | --- |
+| 0:00–0:15 | Home Studio, live/demo badge | "Velvet & Thread — see a garment on you before you buy. The badge always says whether this is live AI or a simulated demo." |
+| 0:15–0:40 | One-tap guided demo → SIMULATED result | "One tap runs a guided demo in the browser: no upload, no API call, no credit — labelled SIMULATED, not AI." |
+| 0:40–1:05 | Real try-on **only if a live Clothsy run was verified first**; otherwise demo-mode try-on, narrated as simulated | Live: "The photo goes to our server route, Clothsy renders asynchronously, we poll — the key never reaches the browser." |
+| 1:05–1:25 | `/my-tryons` history, slider compare, share card | "Results save on-device only. Compare with a slider; share a card drawn on-device — your original photo is never shared." |
+| 1:25–1:45 | Source row + `/shop` filters | "Only 6 of 31 pieces have a verified original listing; the rest honestly say Source unavailable. Filters run on real prices and sources." |
+| 1:45–2:05 | `/outfit-builder` + size panel | "A labelled simulated board of two real pieces with a real total. Size guidance admits Low confidence and missing source data — nothing invented." |
+| 2:05–2:20 | Dark-mode + Tiếng Việt toggles, `/demo` flash | "Dark mode, Vietnamese/English interface, and a judge checklist with honest badges." |
+| 2:20–2:30 | `/before-after`, closing frame | "Honest labels, real data, privacy by design. Velvet & Thread." |
+
+### Verification status — not yet measured
+
+- **Real iPhone / iOS Safari: not yet measured.** All Checkpoint rounds were
+  verified by lint + TypeScript + production build + SSR/curl checks + unit and
+  logic assertions + computed contrast ratios. Guided demo, share-sheet PNG,
+  outfit-board canvas, PWA install/offline reload, wishlist sharing, dark mode,
+  Vietnamese rendering and the r15 CSP/service worker still owe one visual pass
+  on a physical iPhone before submission.
+- **Live Clothsy: not yet measured in rounds r1–r16.** No live call was made and
+  no credit spent during Checkpoint week (mock/demo mode only). Before claiming
+  a live AI result in the video or submission, run one real try-on with a sample
+  photo and confirm the response shape end to end (see "When the key arrives").
+- Optimizer byte savings per catalogue host and live social-card/crawler
+  rendering need the deployed site and are not claimed yet; no sourced size
+  chart exists for any piece, and 25/31 pieces have no verified original
+  listing — both stated in the UI rather than filled with invented data.
+
 ## Submission checklist (Devpost)
 
 - [ ] Code repository URL (this repo — public, MIT licence)
 - [ ] Text description (features, track, shopper/retail value)
 - [ ] Screenshots of the working project
-- [ ] Demo video, 1–3 minutes, public on YouTube (show the Clothsy API integration + the app running)
+- [ ] Demo video, 1–3 minutes, public on YouTube (script above; show the Clothsy API integration only after one verified live run, otherwise narrate demo mode as SIMULATED)
 - [ ] Testing link (Vercel deployment) — no login needed
 - [ ] Team representative: Nguyên Trọng
 

@@ -2,7 +2,18 @@
 
 Short summary of what changed this week ahead of **HackTheFashion Global'26** (submission deadline Jan 1, 2027).
 
-## What Changed This Week
+**Round index (Checkpoint night, Dec 23–24, 2026):** r1 My Try-Ons history/compare/share ·
+r2 compare-to-shop + guided demo · r3 share card · r4 outfit builder · r5 honest size data ·
+r6 PWA/offline shell · r7 shareable wishlist · r8 judge checklist + image optimization ·
+r9 before/after page · r10 SEO/sitemap/JSON-LD · r11 catalogue search/filter/sort ·
+r12 light/dark + accessibility · r13 Vietnamese/English interface · r14 bundle/image
+performance · r15 security/privacy hardening · **r16 (this closing pass) docs sync +
+updated demo-video script**. Each round below keeps its own verification table and
+"Not yet measured" list; r16 at the end aggregates them. Where a later round supersedes
+an earlier note (e.g. r10 removed the personal pages from `sitemap.xml` that r1 had
+linked there), the later round is the current truth.
+
+## TryOn r1 — My Try-Ons History, Compare & Share (Dec 23, 2026)
 
 ### 1. "My Try-Ons" — Local On-Device Try-On History (`/my-tryons`)
 - Added a dedicated **My Try-Ons** page (linked from the site header with a live saved-count badge, the footer, `/sitemap.xml`, and directly from Try-On Studio results).
@@ -923,12 +934,12 @@ Local production server (`next start -p 3132`, no key, stopped afterwards):
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
 
-### TryOn r13 — Vietnamese / English main-interface language (Dec 24, 2026, Muse Spark)
+## TryOn r13 — Vietnamese / English main-interface language (Dec 24, 2026, Muse Spark)
 
 No commit / push / deploy in this pass; no Clothsy call, no credit spent.
 No catalogue data was added or changed.
 
-#### What changed
+### What changed
 - **`lib/i18n.tsx` (new):** typed message catalogue — English is the source
   (105 keys), Vietnamese is `Partial` by design (105/105 translated for the
   covered scope). **Explicit fallback chain:** chosen language → English
@@ -958,7 +969,7 @@ No catalogue data was added or changed.
   browser language; font subsets widened for Vietnamese diacritics
   (Geist/Geist Mono `latin-ext`, Playfair Display `vietnamese`).
 
-#### Verification & measurements (Dec 24, 2026)
+### Verification & measurements (Dec 24, 2026)
 | Check | Command | Result | Timing |
 | --- | --- | --- | --- |
 | Coverage + fallback unit check | `npx tsc lib/i18n.tsx` to /tmp, then node against the compiled module | en 105 keys, vi 105 keys, 0 missing; interpolation `Mở giỏ hàng, 3 món`; deleting a vi entry falls back to `Shop` with a dev warning; unknown key renders the key; unknown placeholder kept | — |
@@ -974,7 +985,7 @@ Local production server (`next start -p 3133`, no key, stopped afterwards):
   `Cửa hàng`, `Mặc thử trên`).
 - `/api/tryon` → `200` (`{"mode":"mock","hasKey":false}`, no credit).
 
-#### Not yet measured
+### Not yet measured
 - **Real browser tap-through** (toggling VI/EN, persistence across reload,
   cross-tab sync, Vietnamese rendering/diacritics on iPhone Safari) was not
   run in this environment — verified by unit check + build + curl + bundle
@@ -984,7 +995,7 @@ Local production server (`next start -p 3133`, no key, stopped afterwards):
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
 
-### TryOn r14 — bundle / image performance pass (Dec 24, 2026, Muse Spark)
+## TryOn r14 — bundle / image performance pass (Dec 24, 2026, Muse Spark)
 
 No commit / push / deploy in this pass; no Clothsy call, no credit spent.
 No catalogue data was added or changed. Measure-first: baseline was a
@@ -992,7 +1003,7 @@ clean production build of the r13 tree, per-route initial JS summed from
 the `<script src>` tags in each prerendered HTML (+ gzip of the same
 files), HTML bytes from the same files.
 
-#### Audit findings (baseline)
+### Audit findings (baseline)
 - Every route shipped the same 675,029B raw / 210,900B gzip initial JS
   (even `/faq`): ~513KB is React/Next framework, the rest is layout
   providers + i18n + catalogue data + the always-mounted cart drawer.
@@ -1008,7 +1019,7 @@ files), HTML bytes from the same files.
   1200w: 37,490B vs 60,023B; AVIF encode ~1.8–4.5s vs WebP ~0.1–0.2s.
   The optimizer stays WebP-only (`formats: ["image/webp"]` made explicit).
 
-#### What changed
+### What changed
 - **`components/LazyCartDrawer.tsx` (new):** `next/dynamic` (`ssr:false`)
   cart drawer, mounted on first open and kept mounted (checkout step /
   undo state unchanged); chunk prefetched at idle except on Save-Data/2G.
@@ -1025,7 +1036,7 @@ files), HTML bytes from the same files.
   (normal + italic kept for the hero).
 - **README:** new measured performance row.
 
-#### Before / after (initial JS raw / gzip, HTML bytes)
+### Before / after (initial JS raw / gzip, HTML bytes)
 | Route | JS before | JS after | HTML before | HTML after |
 | --- | --- | --- | --- | --- |
 | `/faq`, `/about`, `/offline`, 404 | 675,029 / 210,900 | 650,272 / 203,393 | 79,823 (`/faq`) | 79,823 |
@@ -1052,7 +1063,7 @@ files), HTML bytes from the same files.
 - Hero preload `srcset` now ends at 1600w (was 3840w); `w=3840` no
   longer appears in home HTML.
 
-#### Verification & measurements (Dec 24, 2026)
+### Verification & measurements (Dec 24, 2026)
 | Check | Command | Result |
 | --- | --- | --- |
 | ESLint | `npm run lint` | Pass (0 errors, 0 warnings) |
@@ -1066,7 +1077,7 @@ Local production server (`next start -p 3145`, no key, stopped afterwards):
 - Cart drawer lazy chunk served `200` (30,221B) when requested directly.
 - `/api/tryon` → `200` (`{"mode":"mock","hasKey":false}`, no credit).
 
-#### Not yet measured
+### Not yet measured
 - **Real browser tap-through** (first cart/Quick View/compare open
   fetching its chunk, idle prefetch, Save-Data path, iPhone Safari) was
   not run in this environment — verified by build + chunk/HTML
@@ -1081,13 +1092,13 @@ Local production server (`next start -p 3145`, no key, stopped afterwards):
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
 
-### TryOn r15 — security / privacy verification pass (Dec 24, 2026, Muse Spark)
+## TryOn r15 — security / privacy verification pass (Dec 24, 2026, Muse Spark)
 
 No commit / push / deploy in this pass; no Clothsy call, no credit spent
 (local production server ran with no `CLOTHSY_API_KEY`, mock mode only).
 No catalogue data was added or changed.
 
-#### Audit findings (baseline, proven against the r14 build before fixing)
+### Audit findings (baseline, proven against the r14 build before fixing)
 - **Arbitrary image URLs accepted:** `POST /api/tryon` only checked
   `https:`. A cross-origin POST (`Origin: https://evil.example`) with
   `personImageUrl=https://127.0.0.1:9/private.jpg` and an arbitrary
@@ -1126,7 +1137,7 @@ No catalogue data was added or changed.
   sharing, `rel="noopener noreferrer"` on external links, JSON-LD `<`
   escaping, exact-host image optimizer allowlist.
 
-#### What changed
+### What changed
 - **`lib/tryonApiSecurity.ts` (new):** exact allowlists for sample-person
   and catalogue-garment image URLs; JPEG/PNG magic-byte sniffing; EXIF
   (JPEG APP1/COM) and PNG eXIf/tEXt/iTXt/zTXt stripping; credential-free
@@ -1160,7 +1171,7 @@ No catalogue data was added or changed.
   never stored. **`components/TryOnStudio.tsx`:** custom garment title is
   the fixed "Custom garment", never the filename.
 
-#### Verification & measurements (Dec 24, 2026)
+### Verification & measurements (Dec 24, 2026)
 | Check | Command | Result |
 | --- | --- | --- |
 | Unit assertions | `npx tsc` the pure modules to /tmp, node assert script | Pass — 42 assertions (allowlists, sniffing, EXIF/PNG strip, upstream URL, IP extraction, cross-origin, friendly errors, share decode) |
@@ -1185,7 +1196,7 @@ Local production server (`next start -p 3156`, no key, stopped afterwards):
   `x-forwarded-for` entry with a fixed proxy entry → 10× `200` + 1× `429`.
 - `/sw.js` → `200`, `no-cache` + `Service-Worker-Allowed: /`, v2 cache.
 
-#### Not yet measured
+### Not yet measured
 - **Real browser tap-through** under the new CSP (hydration, image
   optimizer, share sheet, SW v2 activation/purge, iPhone Safari) was not
   run in this environment — verified by unit assertions + build + curl
@@ -1197,3 +1208,103 @@ Local production server (`next start -p 3156`, no key, stopped afterwards):
 - Pre-existing dirty files (`RESOURCES.md`,
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
+
+---
+
+## TryOn r16 — Closing Sync: Docs, Demo-Video Script, Open Measurements (Dec 24, 2026 — Muse Spark)
+
+Docs-only closing pass for the whole Checkpoint night (r1–r15). No code, catalogue,
+commit, push or deploy in this pass; no Clothsy call, no credit spent. The four
+pre-existing dirty paths (`RESOURCES.md`, `.muse-github-snapshot-sync.json`,
+`SHOPEE-CRAWL-TEST-2026-12-07.md`, `arbiter-prep-20261217/`) were not touched.
+
+### Whole-night summary (one line per round)
+
+| Round | Commit | What shipped | Where |
+| --- | --- | --- | --- |
+| r1 | `af5f3b4` | My Try-Ons local history (max 24, quota-safe thumbnails, 24 h live-link pruning), side-by-side/slider compare, privacy-safe sharing | `/my-tryons` |
+| r2 | `abdc51b` | Compare-to-shop verified source links (6/31) / honest **Source unavailable**; one-tap guided **SIMULATED** demo, no upload, no credit | `/my-tryons`, home Studio |
+| r3 | `e858d09` | 1080×1350 share-card PNG drawn on-device from the saved thumbnail, honest AI/SIMULATED badge | `/my-tryons` |
+| r4 | `c28f4e9` | Outfit Builder: real Top (4) + Bottom (6) saved as a **SIMULATED OUTFIT — NOT AI** board with real total price | `/outfit-builder` |
+| r5 | `6203856` | Honest size guidance: **Low — rough estimate** label, "size data unavailable from source" for all 31 pieces (no sourced chart exists yet), no invented measurements | Product pages |
+| r6 | `c8ab8d7` | Installable PWA + honest offline shell; AI try-on always needs network; photos/results never cached | `/offline`, manifest, `public/sw.js` |
+| r7 | `e474d62` | Shareable wishlist links (ids only), per-piece original-listing links, removed ids stay visible as **Unavailable** | `/wishlist`, cart |
+| r8 | `0772e38` | Judge demo checklist (8 badged steps, counts derived from catalogue) + catalogue image optimization + reduced-motion/a11y floor | `/demo` |
+| r9 | `632976e` | Checkpoint Before/After page vs the 6 Dec baseline (`5b91928`, 9 → 14 page routes), no invented metrics | `/before-after` |
+| r10 | `6e530a9` | Per-route SEO/OG/Twitter metadata, honest sitemap (personal pages `noindex`, excluded), truthful JSON-LD (no `offers`/`aggregateRating`) | Everywhere, `lib/seo.ts` |
+| r11 | `5322b40` | Catalogue search/filter/sort over real data (categories, price buckets $3.01–$450, verified shop-source filter 4 Amazon / 2 Shopee / 25 unavailable), URL-shareable state | `/shop` |
+| r12 | `b1bbed3` | Light/dark mode (saved choice, OS default, no-flash) + computed WCAG contrast/focus audit | Header, everywhere |
+| r13 | `96bae84` | Vietnamese/English main interface (105/105 strings in scope, English fallback stated in footer; studio internals/catalogue not translated yet) | Header, home, footer |
+| r14 | `3a6f2d9` | Measured performance pass: lazy interaction chunks, 1600w `srcset` cap, single font weight; initial JS −7.3–24.8 KB raw per route; AVIF measured and rejected | Everywhere |
+| r15 | `e6569a9` | Security/privacy hardening: URL allowlists, magic-byte + EXIF stripping, cross-site/oversize rejection, proxy-IP rate limit, CSP/security headers, tamper-safe `localStorage`, SW no longer caches personal/query pages | `/api/tryon`, everywhere |
+| r16 | — (uncommitted) | This sync: round index + heading levels fixed (r13–r15 were nested under r12), README Checkpoint summary + video script + verification status, stale claims corrected (returns impact unmeasured; `next build` does not lint) | `README.md`, this file |
+
+Unchanged all night: the 31-piece catalogue data, the Clothsy async create+poll
+pipeline, demo checkout (no payment), and the rule that AI labelling appears only
+when a live Clothsy run actually produced the result.
+
+### Updated demo-video script (1–3 min, target ≈2:30)
+
+Record on the deployed site (or local production build) in English UI; flip to
+Tiếng Việt once on camera (step 6). Never show an API key, `.env` file, or a real
+shopper's original photo. Every simulated screen must keep its **SIMULATED — NOT
+AI** badge in frame — do not crop it out.
+
+| Time | On screen | Say (narration / caption) |
+| --- | --- | --- |
+| 0:00–0:15 | Home Studio, live/demo badge visible | "Velvet & Thread — see a garment on you before you buy. The badge always says whether this is live AI or a simulated demo." |
+| 0:15–0:40 | One-tap guided demo → SIMULATED result | "One tap runs a guided demo in the browser: no upload, no API call, no credit — and it is labelled SIMULATED, not AI." |
+| 0:40–1:05 | Real try-on (only if a live Clothsy run was verified first — see checklist) or product-page try-on in demo mode | Live: "With a key, the photo goes to our server route, Clothsy renders asynchronously, and we poll — the key never reaches the browser." Demo-only: say so and keep the SIMULATED label; never call it AI. |
+| 1:05–1:25 | `/my-tryons`: history, slider compare, share card PNG | "Results save on-device only. Compare side by side or with a slider, and share a card drawn on-device — your original photo is never shared." |
+| 1:25–1:45 | Result source row + `/shop` filters | "Only 6 of 31 pieces have a verified original listing; the rest honestly say Source unavailable. Search and filters run on the real catalogue prices and sources." |
+| 1:45–2:05 | `/outfit-builder` board + product-page size panel | "The outfit board is a labelled simulation of two real pieces with a real total. Size guidance says Low confidence and admits when the source has no size data — nothing is invented." |
+| 2:05–2:20 | Header toggles: dark mode, then Tiếng Việt; `/demo` checklist flash | "Dark mode, Vietnamese/English interface, and a judge checklist that walks this exact flow with honest badges." |
+| 2:20–2:30 | `/before-after` + closing frame | "Built for HackTheFashion Checkpoint week: honest labels, real data, privacy by design. Velvet & Thread." |
+
+Pre-record checklist:
+
+- [ ] If the video claims a live AI result: run **one real Clothsy try-on first**
+      and confirm the result shape end to end (see README "When the key arrives");
+      otherwise record in demo mode and narrate it as simulated.
+- [ ] Guided-demo result, outfit board and share card all show their
+      SIMULATED badges in frame.
+- [ ] Wishlist share link shown contains ids only; no personal photo, email or
+      key anywhere in frame or browser chrome.
+- [ ] Counts spoken (31 pieces, 6 verified listings, 25 unavailable) still match
+      the catalogue on recording day.
+
+### Verification & measurements (Dec 24, 2026)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings), `24.4s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors), `12.9s` |
+| Production build | `npm run build` (Next.js 16.5.0, no `CLOTHSY_API_KEY`) | Pass — 52/52 static pages generated, `/api/tryon` dynamic, `~25s` total |
+
+### Not yet measured (aggregated from r1–r15, still open)
+
+- **Real physical iPhone / iOS Safari: not measured.** No round ran on a real
+  device: guided-demo tap → composite → history, share-sheet file PNG and its
+  download fallback, outfit-board canvas, PWA install (Share → Add to Home
+  Screen) and offline reload, wishlist copy/open-in-second-browser, checklist
+  tick persistence, dark-mode and Vietnamese rendering, lazy-chunk first open,
+  and the r15 CSP/SW-v2 activation all still owe one visual pass on a real
+  iPhone before deploy/submission. Verification so far is build + SSR HTML +
+  curl + unit/logic assertions + computed contrast ratios only.
+- **Live Clothsy try-on: not measured in r1–r16.** Intentionally never invoked
+  during the Checkpoint night — no credit spent, mock/demo mode only. The r15
+  upstream URL/id validation is unit-tested against crafted payloads, not the
+  real API; the first live run (response shape, result URL, expiry behaviour)
+  must be tested once with a sample photo before any video or submission text
+  claims a live AI result.
+- **Deployed-site measurements still owed:** `/_next/image` optimizer status/bytes
+  per catalogue host (this VM's DNS resolves public hosts to private IPs, so it
+  cannot be measured locally — r8), live crawler/social-card rendering (r10),
+  and real-device performance (r14 figures are local build bytes, not field
+  timings).
+- **Data gaps stated, not filled:** no sourced size chart exists for any of the
+  31 pieces (r5 synthetic-fixture verified only); 25/31 pieces have no verified
+  original listing; returns/sales/user impact has never been measured and is
+  not claimed.
+- Rate limiting remains in-memory per instance (r15); a production shop would
+  want a shared store.
