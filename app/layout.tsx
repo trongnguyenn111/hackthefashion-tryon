@@ -189,6 +189,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     </Link>
                   </li>
                   <li>
+                    <Link href="/demo" className="hover:text-accent">
+                      Judge demo checklist
+                    </Link>
+                  </li>
+                  <li>
                     <Link href="/about" className="hover:text-accent">
                       About
                     </Link>

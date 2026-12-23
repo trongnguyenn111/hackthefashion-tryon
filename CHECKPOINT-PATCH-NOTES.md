@@ -501,3 +501,95 @@ already held by a pre-existing server and was not used or killed):
   link in a second browser, Save-all persistence) was not run in this
   environment — verified by unit harness + build + curl + bundle grep only.
 - **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+
+---
+
+## TryOn r8 — Judge Demo Checklist + Catalogue Image Optimization + A11y Floor (Dec 24, 2026 — Muse Spark; Neon session unavailable after runtime restart, pending confirmation)
+
+Audit of the Checkpoint demo flow end to end. Before r8 there was no single
+judge walkthrough (the guided demo, source-link honesty, outfit board, size
+labels, wishlist sharing and offline limits were scattered across pages),
+catalogue photos were lazy-loaded but served as full-size originals (their
+18 hosts were not in `images.remotePatterns`, so `SafeImage` skipped the
+optimizer and `sizes`/`srcset` did nothing for them), an optimizer failure
+would have swapped a real catalogue photo for a stock fallback, and
+`prefers-reduced-motion` only stopped the spinner while fade/float/smooth
+scroll kept animating.
+
+### What changed
+- **Judge checklist (`app/demo/page.tsx` + `components/DemoChecklist.tsx`,
+  new):** 8 steps in demo order — guided demo (**SIMULATED — NOT AI**),
+  live-vs-demo badge (**AI only when live**: server key + consent + network),
+  real catalogue, verified source links, outfit board (**SIMULATED board —
+  NOT AI**), size guidance (Low estimate / size data unavailable), ids-only
+  wishlist share (pre-made link with one real id + one removed id showing
+  the Unavailable card), offline/privacy limits. Every count/name/price/link
+  is derived from the real catalogue at build time (31 pieces, 6 verified
+  `shopUrl`s via `resolveProductSource`, 25 source-unavailable; Áo Dài Việt
+  Nam $4.48 with its verified Shopee listing linked, no guessed URLs).
+  Tick-off progress (`role="progressbar"`, `aria-live` count) persists in
+  the judge's browser only (`localStorage`, mount-effect load like
+  `lib/cart.tsx`), with Reset + Print; 44px targets and focus rings
+  throughout. Linked from the Studio guided-demo box and the footer;
+  added to `app/sitemap.ts`.
+- **Catalogue images (`lib/imageHosts.ts`, new single source of truth):**
+  exact https hostnames only (no wildcards) — the 18 hosts appearing in
+  catalogue `image:` fields plus the previous Unsplash/Pexels/Clothsy
+  hosts. `next.config.ts` builds `remotePatterns` from it and
+  `SafeImage` reads the same set, so they cannot drift. Catalogue photos
+  now get responsive `srcset` + optimizer formats on top of the existing
+  lazy loading (only the hero/product LCP images stay eager).
+- **SafeImage error ladder:** optimized → **same src unoptimized** → stock
+  fallback → labelled placeholder. An optimizer/upstream failure now
+  degrades to today's direct-photo behaviour instead of replacing a real
+  catalogue photo with a stock t-shirt.
+- **A11y floor (`app/globals.css`):** global `:focus-visible` outline for
+  links/buttons without their own ring; `prefers-reduced-motion` now also
+  disables smooth scroll, fade/float animations and transitions (spinner
+  rule kept).
+- **Unchanged:** catalogue data, `lib/clothsy.ts`, `app/api/tryon/route.ts`;
+  no Clothsy credit spent; pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched; no commit/push/deploy.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings; one `set-state-in-effect` found and fixed to the cart mount-effect pattern first) | `12.8–14.9s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `4.0–9.3s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack) | Pass — 51/51 static pages (50 before + `/demo`); compile `6.0s`/`14.1s` (two runs), static gen `3.4–3.9s` | `23.1–28.5s` |
+
+Local production server (`CLOTHSY_API_KEY=` empty, `next start -p 3127`,
+stopped afterwards):
+- `/demo` → `HTTP 200` (`49,310 bytes`, `0.006–0.054s`) — SSR HTML contains
+  "Judge demo checklist", 4× "SIMULATED — NOT AI", "31 pieces / 6 with a
+  verified original-listing link / 25 honestly shown as source
+  unavailable", the verified Shopee listing URL, the
+  `removed-piece-demo` share link and the progressbar
+- `/` → `HTTP 200` (`273,459 bytes`) — 45 lazy + 1 eager images, 46
+  `srcSet`s, optimizer URLs for all 18 catalogue hosts + Unsplash/Pexels;
+  "Judge demo checklist" link present (3 mentions incl. footer)
+- `/product/ao-dai-vietnam` → `HTTP 200` (`86,316 bytes`) — 4 lazy + 1
+  eager, optimizer URLs for `thumb.wikimedia.org` +
+  `down-vn.img.susercontent.com`
+- `/wishlist?ids=ao-dai-vietnam,removed-piece-demo` → `HTTP 200`
+  (`25,567 bytes`); `/shop` → `HTTP 200` (`25,740 bytes`, client shell);
+  `/sitemap.xml` → `HTTP 200` (`9,055 bytes`, includes `/demo`);
+  `/api/tryon` → `HTTP 200` (`30 bytes`, mock mode, no key, no credit)
+- Original catalogue photos sampled one per host (21 hosts incl. stock):
+  19× `HTTP 200` direct, `static.zara.net` + `www.gap.com` returned `403`
+  to curl (bot protection; browser behaviour not measured here) — the
+  SafeImage direct-retry + fallback ladder covers optimizer failures
+
+### Not yet measured
+- **Optimizer byte savings:** this VM's DNS resolves public hosts to
+  fake IPs (`198.18.160.x`), so Next.js refuses every upstream image fetch
+  locally (`hostname resolved to private IP`) — including the pre-existing
+  Unsplash host, i.e. an environment limit, not an r8 regression. Real
+  `/_next/image` status/bytes per catalogue host must be measured on the
+  deployed site (public DNS) before claiming savings; no savings number
+  is claimed here. `dangerouslyAllowLocalIP` was deliberately not enabled.
+- **Real browser tap-through** of the checklist (ticks persisting across
+  step navigation on iPhone Safari, print view) was not run in this
+  environment — verified by build + curl + SSR HTML only.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.

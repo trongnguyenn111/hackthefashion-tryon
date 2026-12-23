@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { OPTIMIZABLE_IMAGE_HOST_SET } from "@/lib/imageHosts";
 
 /**
  * SafeImage — a thin client wrapper around next/image used across the app.
@@ -11,15 +12,17 @@ import { useState } from "react";
  * - `data:` / `blob:` URLs (user uploads, canvas composites in TryOnStudio) and
  *   unconfigured external hosts skip the optimizer so they render directly.
  * - Uses a tiny inline shimmer SVG `blurDataURL` while loading.
- * - On error, swaps `src` once to a known-good fallback image; if that also fails,
- *   renders a plain `bg-cream` div with `alt` text instead of a broken image.
+ * - On error, first retries the SAME src unoptimized (an optimizer/upstream
+ *   fetch failure must not turn a real catalogue photo into a stock
+ *   fallback), then swaps once to a known-good fallback image; if that also
+ *   fails, renders a plain `bg-cream` div with `alt` text.
  */
 
 export const FALLBACK_IMAGE_SRC =
   "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80";
 
-/** Keep in sync with `images.remotePatterns` in next.config.ts. */
-const OPTIMIZABLE_HOSTS = new Set(["images.unsplash.com", "images.pexels.com", "api.clothsyai.fabricvton.com"]);
+/** Shared with `images.remotePatterns` in next.config.ts (lib/imageHosts.ts). */
+const OPTIMIZABLE_HOSTS = OPTIMIZABLE_IMAGE_HOST_SET;
 
 /** 10×10 cream shimmer SVG — kept tiny since Next.js enlarges and blurs it. */
 const SHIMMER_SVG =
@@ -58,7 +61,7 @@ interface BaseProps {
 export type SafeImageProps = BaseProps &
   ({ fill: true; width?: never; height?: never } | { fill?: false; width: number; height: number });
 
-type Stage = "original" | "fallback" | "failed";
+type Stage = "original" | "direct" | "fallback" | "failed";
 
 export default function SafeImage(props: SafeImageProps) {
   return <SafeImageInner key={props.src} {...props} />;
@@ -83,7 +86,7 @@ function SafeImageInner({ src, alt, sizes, priority = false, className, quality,
   }
 
   const currentSrc = stage === "fallback" ? FALLBACK_IMAGE_SRC : src;
-  const skipOptimization = shouldSkipOptimization(currentSrc);
+  const skipOptimization = stage === "direct" || shouldSkipOptimization(currentSrc);
   const sizeProps = isFill ? { fill: true as const } : { width: dims.width, height: dims.height };
 
   return (
@@ -100,7 +103,14 @@ function SafeImageInner({ src, alt, sizes, priority = false, className, quality,
       blurDataURL={SHIMMER_BLUR_DATA_URL}
       unoptimized={skipOptimization}
       onError={() => {
-        setStage((s) => (s === "original" && src !== FALLBACK_IMAGE_SRC ? "fallback" : "failed"));
+        setStage((s) => {
+          // Optimizer failed but the origin may still serve the photo
+          // directly to the browser — retry the real src before any
+          // stock fallback. Already-unoptimized srcs skip that retry.
+          if (s === "original" && !shouldSkipOptimization(src)) return "direct";
+          if ((s === "original" || s === "direct") && src !== FALLBACK_IMAGE_SRC) return "fallback";
+          return "failed";
+        });
       }}
     />
   );

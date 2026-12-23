@@ -1,13 +1,17 @@
 import type { NextConfig } from "next";
+import { OPTIMIZABLE_IMAGE_HOSTS } from "./lib/imageHosts";
 
 const nextConfig: NextConfig = {
   /* config options here */
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "images.pexels.com" },
-      { protocol: "https", hostname: "api.clothsyai.fabricvton.com" },
-    ],
+    // Exact https hosts only (no wildcards), shared with SafeImage via
+    // lib/imageHosts.ts so config and component cannot drift. Catalogue
+    // hosts are included (TryOn r8) so real product photos get responsive
+    // srcset/WebP instead of full-size originals.
+    remotePatterns: OPTIMIZABLE_IMAGE_HOSTS.map((hostname) => ({
+      protocol: "https" as const,
+      hostname,
+    })),
   },
   async headers() {
     return [
