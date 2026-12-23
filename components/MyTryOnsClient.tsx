@@ -65,7 +65,7 @@ function downloadFileName(item: TryOnHistoryItem): string {
 function modeBadgeFor(item: TryOnHistoryItem): { text: string; className: string } {
   if (item.outfit) return { text: OUTFIT_BADGE, className: "bg-amber-400 text-amber-950" };
   return item.mode === "live"
-    ? { text: "AI-GENERATED", className: "bg-emerald-600 text-white" }
+    ? { text: "AI-GENERATED", className: "bg-emerald-700 text-white" }
     : { text: "SIMULATED — NOT AI", className: "bg-amber-400 text-amber-950" };
 }
 
@@ -74,7 +74,7 @@ function OutfitPieceRows({ pieces }: { pieces: OutfitPiece[] }) {
   return (
     <ul className="mt-1.5 space-y-1.5">
       {pieces.map((piece) => (
-        <li key={piece.role} className="text-xs leading-relaxed text-ink/60">
+        <li key={piece.role} className="text-xs leading-relaxed text-ink/65">
           <span className="font-bold uppercase tracking-wide text-ink/70">{piece.role}:</span>{" "}
           {piece.source.productHref ? (
             <Link
@@ -351,7 +351,7 @@ export default function MyTryOnsClient() {
             Review your recent virtual try-ons and simulated outfit boards, enlarge details,
             download, share a result link or a share card, and compare any two looks side by side.
           </p>
-          <p className="mt-1.5 text-xs font-medium text-ink/55">
+          <p className="mt-1.5 text-xs font-medium text-ink/65">
             {AI_VISUALIZATION_DISCLAIMER} Simulated previews are labelled SIMULATED — NOT AI.
           </p>
         </div>
@@ -462,10 +462,10 @@ export default function MyTryOnsClient() {
       {/* Main content */}
       {!ready ? (
         <div className="mt-8 rounded-[2rem] bg-white p-8 text-center ring-1 ring-ink/10 sm:p-10">
-          <p className="text-sm font-medium text-ink/60">
+          <p className="text-sm font-medium text-ink/65">
             Loading try-ons saved on this device…
           </p>
-          <p className="mt-2 text-xs text-ink/50">
+          <p className="mt-2 text-xs text-ink/65">
             Nothing here yet? Head to the{" "}
             <Link href="/#studio" className="font-semibold text-accent underline">
               fitting room
@@ -479,7 +479,7 @@ export default function MyTryOnsClient() {
           aria-label="Empty try-on history"
           className="mt-8 rounded-[2rem] bg-white p-8 text-center ring-1 ring-ink/10 sm:p-12"
         >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cream text-ink/45 ring-1 ring-ink/10">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cream text-ink/65 ring-1 ring-ink/10">
             <svg
               width="30"
               height="30"
@@ -507,13 +507,13 @@ export default function MyTryOnsClient() {
             <li className="rounded-full bg-cream px-3 py-1.5 ring-1 ring-ink/10">
               1 · Pick a sample or upload your photo
             </li>
-            <li aria-hidden="true" className="text-ink/35">
+            <li aria-hidden="true" className="text-ink/65">
               →
             </li>
             <li className="rounded-full bg-cream px-3 py-1.5 ring-1 ring-ink/10">
               2 · Try on any garment
             </li>
-            <li aria-hidden="true" className="text-ink/35">
+            <li aria-hidden="true" className="text-ink/65">
               →
             </li>
             <li className="rounded-full bg-cream px-3 py-1.5 ring-1 ring-ink/10">
@@ -568,7 +568,7 @@ export default function MyTryOnsClient() {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-ink/60 sm:text-sm" aria-live="polite">
+            <p className="text-xs text-ink/65 sm:text-sm" aria-live="polite">
               Tip: tap <strong>Compare</strong> on any two cards to view them side by side.
             </p>
           </div>
@@ -660,7 +660,7 @@ export default function MyTryOnsClient() {
                                   className="object-cover"
                                 />
                               ) : (
-                                <div className="flex h-full items-center justify-center p-4 text-center text-xs text-ink/55">
+                                <div className="flex h-full items-center justify-center p-4 text-center text-xs text-ink/65">
                                   {piece.role} piece unavailable in the current catalogue
                                 </div>
                               )}
@@ -689,7 +689,7 @@ export default function MyTryOnsClient() {
                                 ? "Live link expired (24h)"
                                 : "Preview thumbnail unavailable"}
                             </p>
-                            <p className="mt-1 text-xs leading-relaxed text-ink/60">
+                            <p className="mt-1 text-xs leading-relaxed text-ink/65">
                               {expiry.expired
                                 ? "Clothsy AI result links expire within 24 hours (and may expire sooner). Open the product to try it on again."
                                 : "Try-on metadata was saved, but this browser could not cache a thumbnail."}
@@ -726,13 +726,13 @@ export default function MyTryOnsClient() {
                               <p className="line-clamp-2 text-sm font-semibold text-ink">
                                 {item.productName}
                               </p>
-                              <p className="mt-0.5 text-xs text-ink/60">
+                              <p className="mt-0.5 text-xs text-ink/65">
                                 {outfitTotal !== null
                                   ? `${formatPrice(outfitTotal)} total · 2 catalogue pieces`
                                   : "2 catalogue pieces"}
                               </p>
                               <OutfitPieceRows pieces={outfitPieces} />
-                              <p className="mt-1.5 text-[11px] font-medium text-ink/55">
+                              <p className="mt-1.5 text-[11px] font-medium text-ink/65">
                                 {OUTFIT_DISCLAIMER}
                               </p>
                             </>
@@ -750,7 +750,7 @@ export default function MyTryOnsClient() {
                                   {source.name}
                                 </p>
                               )}
-                              <p className="mt-0.5 text-xs text-ink/60">
+                              <p className="mt-0.5 text-xs text-ink/65">
                                 {displayPrice !== null
                                   ? `${formatPrice(displayPrice)}${displayBrand ? ` · ${displayBrand}` : ""}`
                                   : "Your uploaded garment"}
@@ -762,7 +762,7 @@ export default function MyTryOnsClient() {
                       </div>
 
                       <div className="mt-2.5 space-y-1 text-xs">
-                        <p className="text-ink/55">
+                        <p className="text-ink/65">
                           <time dateTime={new Date(item.createdAt).toISOString()}>
                             {formatTimestamp(item.createdAt)}
                           </time>
@@ -963,12 +963,12 @@ export default function MyTryOnsClient() {
                   ) : (
                     <ProductSource source={enlargedSource} className="mt-1" />
                   )}
-                  <p className="mt-1 text-xs font-medium text-ink/55">
+                  <p className="mt-1 text-xs font-medium text-ink/65">
                     {enlargedOutfitPieces
                       ? OUTFIT_DISCLAIMER
                       : visualizationDisclaimer(enlargedItem.mode)}
                   </p>
-                  <p className="mt-0.5 text-xs text-ink/60">
+                  <p className="mt-0.5 text-xs text-ink/65">
                     {formatTimestamp(enlargedItem.createdAt)} · {expiry.label}
                   </p>
                 </div>
@@ -1050,7 +1050,7 @@ export default function MyTryOnsClient() {
                                 className="object-cover"
                               />
                             ) : (
-                              <div className="flex h-full items-center justify-center p-4 text-center text-xs text-ink/55">
+                              <div className="flex h-full items-center justify-center p-4 text-center text-xs text-ink/65">
                                 {piece.role} piece unavailable in the current catalogue
                               </div>
                             )}
@@ -1065,7 +1065,7 @@ export default function MyTryOnsClient() {
                         <p className="text-sm font-semibold text-ink">
                           {expiry.expired ? "Live result link expired (24h)" : "Preview unavailable"}
                         </p>
-                        <p className="mt-1 max-w-xs text-xs text-ink/60">
+                        <p className="mt-1 max-w-xs text-xs text-ink/65">
                           {expiry.expired
                             ? "Live Clothsy URLs work for up to 24 hours (and may expire sooner). Try this garment on again to generate a fresh image."
                             : "No local thumbnail could be cached for this entry."}
@@ -1076,7 +1076,7 @@ export default function MyTryOnsClient() {
                 )}
 
                 {enlargedItem.tryOnId && (
-                  <p className="mt-3 text-center text-xs text-ink/55">
+                  <p className="mt-3 text-center text-xs text-ink/65">
                     Try-on ID:{" "}
                     <code className="rounded bg-cream px-1.5 py-0.5 font-mono text-[11px] select-all">
                       {enlargedItem.tryOnId}

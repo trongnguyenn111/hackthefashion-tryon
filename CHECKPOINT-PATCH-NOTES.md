@@ -838,3 +838,87 @@ Local production server (`next start -p 3131`, no key, stopped afterwards):
 - Pre-existing dirty files (`RESOURCES.md`,
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
+
+---
+
+## TryOn r12 — Light/Dark Mode + Site-wide Contrast & Focus Audit (Dec 24, 2026 — Muse Spark)
+
+No commit / push / deploy in this pass; no Clothsy call, no credit spent.
+No catalogue data was added or changed. All contrast figures below are
+computed WCAG relative-luminance ratios (script-measured), not eyeballed.
+
+### Audit findings (before)
+- **No dark mode at all**: one light palette (ink `#1c1917` on cream
+  `#faf7f2`), `themeColor` fixed dark, no `prefers-color-scheme` handling.
+- **Secondary text failed AA**: `text-ink/35`–`/60` (200 occurrences,
+  29 files) measured 2.19 / 2.50 / 2.86 / 3.30 / 3.83 / 4.47:1 on cream —
+  all under the 4.5:1 floor for normal text.
+- **Accent-panel text failed**: `text-white/85` on `bg-accent` = 4.15:1,
+  `text-orange-200` on `bg-accent` = 3.83:1 (home + lookbook panels).
+- **Status badges failed**: white on `bg-emerald-500`/`-600` = 3.77:1,
+  white on `bg-amber-500` = 2.15:1 (AI-generated / verdict badges).
+- **Placeholder text** used the browser-default grey (~2:1).
+- **Form-field focus** relied on a 1px `focus:border-accent` change plus
+  `outline-none`; the existing `:focus-visible` floor was undocumented
+  and had no forced-colours fallback.
+
+### What changed
+- **`components/ThemeToggle.tsx` (new):** 44×44px header button,
+  `aria-pressed` + dynamic `aria-label` ("Switch to dark/light mode"),
+  sun/moon SVG (`aria-hidden`). Choice persists in `localStorage`
+  (`vt-theme`); until the user chooses, the OS `prefers-color-scheme`
+  decides and live OS changes are followed. State is read from the
+  `<html class="dark">` external store via `useSyncExternalStore`.
+- **`app/layout.tsx`:** inline pre-paint script applies the saved/system
+  theme before first paint (no flash of the wrong scheme);
+  `suppressHydrationWarning` on `<html>`; viewport `themeColor` split by
+  scheme (light `#faf7f2` / dark `#171412`) and rewritten by the toggle
+  on manual override; toggle added to the header nav.
+- **`app/globals.css`:** dark mode flips the three design tokens
+  (ink `#f5efe8`, cream `#171412`, accent-text `#fb923c`) so every
+  component themes without `dark:` variants, plus unlayered overrides
+  for fixed-palette surfaces: white cards → `#292524`, solid accent
+  stays `#c2410c` (white text keeps 5.18:1), solid ink surfaces invert
+  to a light panel with dark text (15.32:1), translucent ink overlays
+  stay dark scrims over photos/modals, amber/red/emerald tints become
+  deep tints with light text (8.51–12.03:1). Product photos are never
+  dimmed or recoloured. Measured dark pairs: ink on page 16.06:1,
+  secondary ink/65 on page 7.25:1, ink on card 13.29:1, accent text
+  8.10:1 on page / 6.70:1 on card. Placeholder text set to 65% ink
+  (5.26:1 cream / 5.40:1 white / 7.25:1 dark page). Focus floor
+  documented (2px accent outline, 4.85:1 light / 8.10:1 dark, unlayered
+  so it wins over `outline-none` on fields) + `forced-colors` fallback
+  using `Highlight`.
+- **Contrast fixes (30 files, class-only):** `text-ink/35–60` →
+  `text-ink/65` (5.26:1 on cream, 5.40:1 on white); accent-panel
+  `text-white/85` → `text-white` (5.18:1) and `text-orange-200` →
+  `text-orange-100` (4.52:1); badge `bg-emerald-500/600` →
+  `bg-emerald-700` (5.48:1), `bg-amber-500` → `bg-amber-700` (5.02:1).
+  Disabled-state text (WCAG-exempt) and decorative rings left as-is.
+- **README:** new feature row for light/dark + accessibility pass.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings; first draft's setState-in-effect was rewritten with `useSyncExternalStore`) | `14.8s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `7.5s` |
+| Production build | `npm run build` (Next.js 16.5.0, no `CLOTHSY_API_KEY`) | Pass — all routes prerendered | `19.1s` |
+| Built CSS inspection | grep `.next/static/chunks/*.css` | 63 `.dark` rules present, unlayered (brace depth 0, so they win over `@layer utilities`); `:focus-visible` outline + `::placeholder` rules present | — |
+
+Local production server (`next start -p 3132`, no key, stopped afterwards):
+- `/` → `200` (278,699B, contains the pre-paint `vt-theme` script, the
+  "Switch to dark mode" toggle and both scheme `theme-color` metas);
+  `/shop` → `200` (28,031B); `/lookbook` → `200` (334,187B);
+  `/faq` → `200` (78,048B); `/demo` → `200` (52,850B).
+- `/api/tryon` → `200` (`{"mode":"mock","hasKey":false}`, no credit).
+
+### Not yet measured
+- **Real browser tap-through** (toggling, persistence across reload,
+  OS-scheme following, dark rendering on iPhone Safari) was not run in
+  this environment — verified by build + curl + built-CSS inspection +
+  computed contrast ratios only. A visual pass on a real device is still
+  owed before calling dark mode pixel-checked.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+- Pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.

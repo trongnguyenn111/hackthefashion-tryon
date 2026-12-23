@@ -87,7 +87,7 @@ export default function StyleFinder() {
           ))}
         </div>
         {occasion && (
-          <p className="mt-2 text-xs text-ink/55">{OCCASIONS.find((o) => o.id === occasion)?.blurb}</p>
+          <p className="mt-2 text-xs text-ink/65">{OCCASIONS.find((o) => o.id === occasion)?.blurb}</p>
         )}
       </section>
 
@@ -97,7 +97,7 @@ export default function StyleFinder() {
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">2</span>
           What weather are you dressing for?
         </h2>
-        <p className="mt-1 text-xs font-medium text-ink/60" data-testid="weather-disclaimer">
+        <p className="mt-1 text-xs font-medium text-ink/65" data-testid="weather-disclaimer">
           Your weather pick — not a live forecast. We don&apos;t look up the weather; you tell us.
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-3" role="group" aria-label="Pick the weather you are dressing for">
@@ -114,7 +114,7 @@ export default function StyleFinder() {
               <span className="block text-sm font-semibold">
                 <span aria-hidden="true">{WEATHER_ICON[w.id]}</span> {w.label}
               </span>
-              <span className={`mt-0.5 block text-xs ${weather === w.id ? "text-white/70" : "text-ink/55"}`}>
+              <span className={`mt-0.5 block text-xs ${weather === w.id ? "text-white/70" : "text-ink/65"}`}>
                 {w.hint}
               </span>
             </button>
@@ -123,12 +123,12 @@ export default function StyleFinder() {
       </section>
 
       {!result ? (
-        <p className="mt-8 rounded-3xl bg-white p-8 text-center text-ink/60 ring-1 ring-ink/10">
+        <p className="mt-8 rounded-3xl bg-white p-8 text-center text-ink/65 ring-1 ring-ink/10">
           Pick an occasion and the weather you&apos;re dressing for to see matching looks and pieces.
         </p>
       ) : (
         <div className="mt-8" aria-live="polite">
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-ink/65">
             {result.looks.length} {result.looks.length === 1 ? "look" : "looks"} + {result.items.length}{" "}
             {result.items.length === 1 ? "piece" : "pieces"} for{" "}
             <strong className="text-ink">{occasion}</strong> · <strong className="text-ink">{weather}</strong>{" "}
@@ -144,7 +144,7 @@ export default function StyleFinder() {
                     <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
                       Try on: {tryLook ? tryLook.look.name : tryItem?.name}
                     </h2>
-                    <p className="mt-1 text-ink/60">
+                    <p className="mt-1 text-ink/65">
                       {tryLook
                         ? "One photo, every piece — work through the outfit piece by piece."
                         : "Upload your photo (or pick a sample) and see this piece on you."}
@@ -220,7 +220,7 @@ export default function StyleFinder() {
                           </span>
                         ))}
                       </div>
-                      <ul className="mt-3 space-y-1 text-xs text-ink/60">
+                      <ul className="mt-3 space-y-1 text-xs text-ink/65">
                         {products.map((p) => (
                           <li key={p.id}>
                             <span className="font-semibold text-ink">{p.name}</span> · {p.fabric}
@@ -262,7 +262,7 @@ export default function StyleFinder() {
                     {reason}
                   </p>
                   {!exact && (
-                    <p className="mt-1 text-xs text-ink/50">Matches the occasion, not your weather pick.</p>
+                    <p className="mt-1 text-xs text-ink/65">Matches the occasion, not your weather pick.</p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
@@ -284,7 +284,7 @@ export default function StyleFinder() {
             </div>
           </section>
 
-          <p className="mt-8 text-xs text-ink/45">
+          <p className="mt-8 text-xs text-ink/65">
             How we match: Cold = looks with outerwear or a knit top; Mild = no insulated outerwear (faux fur,
             shearling, down-alternative fill, wool coats); Warm = no outerwear and no knit tops. Occasions come
             from each piece&apos;s name, description, category and fabric. Your weather pick — not a live

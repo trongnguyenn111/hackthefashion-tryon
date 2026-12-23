@@ -105,7 +105,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
         }}
       />
       <nav aria-label="Breadcrumb">
-        <ol className="flex items-center gap-2 text-xs font-medium text-ink/60">
+        <ol className="flex items-center gap-2 text-xs font-medium text-ink/65">
           <li>
             <Link href="/" className="hover:text-accent">Home</Link>
           </li>
@@ -133,14 +133,14 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{product.category}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{product.name}</h1>
           {product.rating !== undefined && product.reviews !== undefined && (
-            <p className="mt-2 text-sm text-ink/60">
+            <p className="mt-2 text-sm text-ink/65">
               ★ {product.rating} · {product.reviews} {product.reviews === 1 ? "review" : "reviews"}
             </p>
           )}
           <p className="mt-3 text-2xl font-bold text-ink">
             {formatPrice(product.price)}
             {product.compareAt && (
-              <span className="ml-2 text-base font-normal text-ink/45 line-through">
+              <span className="ml-2 text-base font-normal text-ink/65 line-through">
                 {formatPrice(product.compareAt)}
               </span>
             )}
@@ -188,7 +188,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           <div className="mt-6">
             <ProductBuy key={product.id} product={product} />
           </div>
-          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-ink/60">
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-ink/65">
             <li>✓ Free shipping over $75 (demo)</li>
             <li>✓ 30-day returns</li>
             <li>✓ Try it on before you buy</li>
@@ -211,7 +211,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
       <section className="mt-12">
         <div className="mb-5">
           <h2 className="text-2xl font-bold tracking-tight text-ink">Try this on — right here</h2>
-          <p className="mt-1 text-ink/60">
+          <p className="mt-1 text-ink/65">
             Upload your photo and see yourself in the {product.name}. No account needed.
           </p>
         </div>

@@ -147,7 +147,7 @@ export default function DemoPage() {
           <strong className="text-ink">AI</strong> (only with a live Clothsy key, your consent and
           a network connection). Tick steps off as you go; ticks stay in this browser.
         </p>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/60">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/65">
           Catalogue at a glance, counted from the live data on this page: {PRODUCTS.length} pieces,{" "}
           {verified.length} with a verified original-listing link, {PRODUCTS.length - verified.length}{" "}
           honestly shown as source unavailable. Background:{" "}

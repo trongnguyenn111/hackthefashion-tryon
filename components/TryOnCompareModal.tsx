@@ -125,7 +125,7 @@ export default function TryOnCompareModal({
             <h2 id={titleId} className="font-display text-lg font-semibold text-ink sm:text-2xl">
               {heading}
             </h2>
-            {description && <p className="mt-0.5 text-xs text-ink/60 sm:text-sm">{description}</p>}
+            {description && <p className="mt-0.5 text-xs text-ink/65 sm:text-sm">{description}</p>}
           </div>
           <button
             ref={closeButtonRef}
@@ -196,7 +196,7 @@ export default function TryOnCompareModal({
                   badge={paneB.badge ?? null}
                 />
               </div>
-              <p className="mt-2.5 text-center text-xs text-ink/60">
+              <p className="mt-2.5 text-center text-xs text-ink/65">
                 Drag or use the Left / Right arrow keys to compare <strong>{paneA.title}</strong> (left) and{" "}
                 <strong>{paneB.title}</strong> (right).
               </p>
@@ -205,8 +205,8 @@ export default function TryOnCompareModal({
                   <div key={`${pane.label}-${idx}`} className="rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-accent">{pane.label}</p>
                     <p className="mt-0.5 font-semibold text-ink">{pane.title}</p>
-                    {pane.subtitle && <p className="mt-0.5 text-ink/60">{pane.subtitle}</p>}
-                    {pane.statusNote && <p className="mt-1 text-[11px] text-ink/55">{pane.statusNote}</p>}
+                    {pane.subtitle && <p className="mt-0.5 text-ink/65">{pane.subtitle}</p>}
+                    {pane.statusNote && <p className="mt-1 text-[11px] text-ink/65">{pane.statusNote}</p>}
                     {pane.sources
                       ? pane.sources.map((src, i) => (
                           <ProductSource key={i} source={src} className="mt-1.5" />
@@ -242,7 +242,7 @@ export default function TryOnCompareModal({
                         className="object-contain bg-cream"
                       />
                     ) : (
-                      <div className="flex h-full flex-col items-center justify-center p-3 text-center text-xs text-ink/55">
+                      <div className="flex h-full flex-col items-center justify-center p-3 text-center text-xs text-ink/65">
                         <p className="font-semibold text-ink/75">Preview unavailable</p>
                         {pane.fallbackText && <p className="mt-1">{pane.fallbackText}</p>}
                       </div>
@@ -262,10 +262,10 @@ export default function TryOnCompareModal({
                     <div>
                       <p className="line-clamp-2 text-xs font-semibold text-ink sm:text-sm">{pane.title}</p>
                       {pane.subtitle && (
-                        <p className="mt-0.5 text-[11px] text-ink/60 sm:text-xs">{pane.subtitle}</p>
+                        <p className="mt-0.5 text-[11px] text-ink/65 sm:text-xs">{pane.subtitle}</p>
                       )}
                       {pane.statusNote && (
-                        <p className="mt-1 text-[11px] text-ink/55">{pane.statusNote}</p>
+                        <p className="mt-1 text-[11px] text-ink/65">{pane.statusNote}</p>
                       )}
                       {pane.sources
                         ? pane.sources.map((src, i) => (
@@ -288,7 +288,7 @@ export default function TryOnCompareModal({
             </div>
           )}
           {disclaimer && (
-            <p className="mt-4 text-center text-xs font-medium text-ink/55">{disclaimer}</p>
+            <p className="mt-4 text-center text-xs font-medium text-ink/65">{disclaimer}</p>
           )}
         </div>
       </div>

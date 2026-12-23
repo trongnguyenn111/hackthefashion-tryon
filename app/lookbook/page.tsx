@@ -50,14 +50,14 @@ export default function LookbookPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Shoppable lookbook</h1>
-      <p className="mt-2 max-w-2xl text-ink/60">
+      <p className="mt-2 max-w-2xl text-ink/65">
         Complete outfits, styled and ready to try on. Open a look, try each piece on yourself with
         the AI fitting room, and shop the whole outfit in one go.
       </p>
 
       {/* Occasion filter */}
       <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Filter looks by occasion">
-        <span className="text-xs font-bold uppercase tracking-wider text-ink/50">Occasion:</span>
+        <span className="text-xs font-bold uppercase tracking-wider text-ink/65">Occasion:</span>
         <button
           type="button"
           aria-pressed={occasion === "All"}
@@ -83,7 +83,7 @@ export default function LookbookPage() {
         ))}
       </div>
 
-      <p className="mt-3 text-sm text-ink/60" aria-live="polite">
+      <p className="mt-3 text-sm text-ink/65" aria-live="polite">
         Showing {filteredLooks.length} of {LOOKS.length} looks
       </p>
 
@@ -96,7 +96,7 @@ export default function LookbookPage() {
                 <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
                   Try the look: {tryLook.name}
                 </h2>
-                <p className="mt-1 text-ink/60">
+                <p className="mt-1 text-ink/65">
                   One photo, every piece — work through the outfit piece by piece and see the whole
                   look on you.
                 </p>
@@ -113,13 +113,13 @@ export default function LookbookPage() {
           </section>
         ) : (
           <div className="mt-8 rounded-[2rem] bg-accent p-8 text-white sm:p-10">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-200">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-100">
               New — try a whole look, not just one piece
             </p>
             <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
               See the entire outfit on you.
             </h2>
-            <p className="mt-2 max-w-xl leading-relaxed text-white/85">
+            <p className="mt-2 max-w-xl leading-relaxed text-white">
               Pick any look below and try it on piece by piece with a single photo — the fitting
               room keeps your photo while you work through the jacket, the trousers, the boots.
             </p>
@@ -135,7 +135,7 @@ export default function LookbookPage() {
       </div>
 
       {filteredLooks.length === 0 ? (
-        <p className="mt-10 rounded-3xl bg-white p-8 text-center text-ink/60 ring-1 ring-ink/10">
+        <p className="mt-10 rounded-3xl bg-white p-8 text-center text-ink/65 ring-1 ring-ink/10">
           No looks for this occasion yet.
         </p>
       ) : (
@@ -188,7 +188,7 @@ export default function LookbookPage() {
                           <Link href={`/product/${p.id}`} className="block truncate text-sm font-semibold text-ink hover:text-accent">
                             {p.name}
                           </Link>
-                          <p className="text-xs text-ink/55">
+                          <p className="text-xs text-ink/65">
                             {formatPrice(p.price)} · {p.fit}
                           </p>
                         </div>
@@ -204,7 +204,7 @@ export default function LookbookPage() {
                 </ul>
 
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-5">
-                  <p className="text-sm text-ink/60">
+                  <p className="text-sm text-ink/65">
                     Whole look: <strong className="text-lg text-ink">{formatPrice(lookTotal(look))}</strong>
                   </p>
                   <div className="flex flex-wrap items-center gap-3">

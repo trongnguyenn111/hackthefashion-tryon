@@ -77,7 +77,7 @@ function SafeImageInner({ src, alt, sizes, priority = false, className, quality,
       <div
         role="img"
         aria-label={alt}
-        className={`${isFill ? "absolute inset-0 " : ""}flex items-center justify-center bg-cream p-2 text-center text-xs text-ink/50 ${className ?? ""}`}
+        className={`${isFill ? "absolute inset-0 " : ""}flex items-center justify-center bg-cream p-2 text-center text-xs text-ink/65 ${className ?? ""}`}
         style={!isFill && dims.width && dims.height ? { aspectRatio: `${dims.width} / ${dims.height}` } : undefined}
       >
         {alt}

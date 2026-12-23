@@ -159,7 +159,7 @@ export default function FaqPage() {
         ))}
       </div>
 
-      <p className="mt-10 text-sm text-ink/55">
+      <p className="mt-10 text-sm text-ink/65">
         Still curious?{" "}
         <Link href="/about" className="font-semibold text-accent hover:underline">
           Read how we built it

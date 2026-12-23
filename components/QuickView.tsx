@@ -91,20 +91,20 @@ export default function QuickView({
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{product.category}</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-ink">{product.name}</h2>
             {product.rating !== undefined && product.reviews !== undefined && (
-              <p className="mt-1 text-sm text-ink/60">
+              <p className="mt-1 text-sm text-ink/65">
                 ★ {product.rating} · {product.reviews} {product.reviews === 1 ? "review" : "reviews"}
               </p>
             )}
             <p className="mt-2 text-2xl font-bold text-ink">
               {formatPrice(product.price)}
               {product.compareAt && (
-                <span className="ml-2 text-base font-normal text-ink/45 line-through">
+                <span className="ml-2 text-base font-normal text-ink/65 line-through">
                   {formatPrice(product.compareAt)}
                 </span>
               )}
             </p>
             <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink/70">{product.blurb}</p>
-            <p className="mt-3 flex items-center gap-1.5 text-xs text-ink/60">
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-ink/65">
               Colours:
               {product.colors.map((c) => (
                 <span
@@ -116,11 +116,11 @@ export default function QuickView({
               ))}
               <span className="ml-1">{product.colors.join(", ")}</span>
             </p>
-            <p className="mt-1 text-xs text-ink/60">
+            <p className="mt-1 text-xs text-ink/65">
               Fit: {product.fit} · {product.fabric}
             </p>
             <div className="mt-4">
-              <p className="text-xs font-medium text-ink/60">
+              <p className="text-xs font-medium text-ink/65">
                 Size — <span className="font-semibold text-ink">{activeSize}</span>
               </p>
               <div className="mt-2">
@@ -153,7 +153,7 @@ export default function QuickView({
             >
               View full details &amp; try it on →
             </Link>
-            <p className="mt-3 text-xs text-ink/50">
+            <p className="mt-3 text-xs text-ink/65">
               Free shipping over $75 (demo) · 30-day returns · Try it on before you buy
             </p>
           </div>

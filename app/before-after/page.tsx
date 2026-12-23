@@ -156,7 +156,7 @@ export default function BeforeAfterPage() {
         <div className="rounded-3xl bg-white p-6 ring-1 ring-ink/10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Page routes</p>
           <p className="mt-2 font-display text-3xl font-semibold text-ink">9 → 14</p>
-          <p className="mt-1 text-sm leading-relaxed text-ink/60">
+          <p className="mt-1 text-sm leading-relaxed text-ink/65">
             Four new feature pages (My Try-Ons, Outfit Builder, Judge checklist, Offline) plus this
             progress page.
           </p>
@@ -166,7 +166,7 @@ export default function BeforeAfterPage() {
           <p className="mt-2 font-display text-3xl font-semibold text-ink">
             {PRODUCTS.length} → {PRODUCTS.length}
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-ink/60">
+          <p className="mt-1 text-sm leading-relaxed text-ink/65">
             Same pieces, same prices. No synthetic products were added to make the week look bigger.
           </p>
         </div>
@@ -177,7 +177,7 @@ export default function BeforeAfterPage() {
           <p className="mt-2 font-display text-3xl font-semibold text-ink">
             {verified.length} of {PRODUCTS.length}
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-ink/60">
+          <p className="mt-1 text-sm leading-relaxed text-ink/65">
             Counted from the catalogue on this page. The other {PRODUCTS.length - verified.length}{" "}
             say “Source unavailable” — never a guessed link.
           </p>
@@ -198,7 +198,7 @@ export default function BeforeAfterPage() {
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl bg-cream p-5 ring-1 ring-ink/10">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-ink/45">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-ink/65">
                   Before · 6 Dec
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-ink/70">{row.before}</p>

@@ -73,7 +73,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
         <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
           Complete the look
         </h2>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/65">
           Pieces styled to pair with this one — different categories that finish the outfit.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
@@ -93,7 +93,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
             <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
               Complete the look
             </h2>
-            <p className="mt-1 text-sm text-ink/60">
+            <p className="mt-1 text-sm text-ink/65">
               Styled outfits featuring this piece — try every item on yourself or shop the whole look.
             </p>
           </div>
@@ -205,7 +205,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
                               <span className="block truncate text-xs font-semibold text-ink hover:text-accent">
                                 {p.name}
                               </span>
-                              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink/55">
+                              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink/65">
                                 <span>{formatPrice(p.price)}</span>
                                 {isCurrent && (
                                   <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
@@ -222,7 +222,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
 
                   <div className="mt-auto pt-4">
                     <div className="border-t border-ink/10 pt-4">
-                      <p className="flex items-baseline justify-between text-sm text-ink/60">
+                      <p className="flex items-baseline justify-between text-sm text-ink/65">
                         <span>Whole look: </span>
                         <strong className="text-lg font-bold text-ink">{formatPrice(total)}</strong>
                       </p>
@@ -260,7 +260,7 @@ export default function CompleteTheLook({ product }: { product: Product }) {
                 <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
                   Try the look: {activeLook.look.name}
                 </h2>
-                <p className="mt-1 text-ink/60">
+                <p className="mt-1 text-ink/65">
                   One photo, every piece — work through the outfit piece by piece and see the whole
                   look on you.
                 </p>

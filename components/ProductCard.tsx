@@ -52,17 +52,17 @@ export default function ProductCard({ product }: { product: Product }) {
           <p className="whitespace-nowrap text-sm font-bold text-ink">
             {formatPrice(product.price)}
             {product.compareAt && (
-              <span className="ml-1 text-xs font-normal text-ink/45 line-through">{formatPrice(product.compareAt)}</span>
+              <span className="ml-1 text-xs font-normal text-ink/65 line-through">{formatPrice(product.compareAt)}</span>
             )}
           </p>
         </div>
-        <p className="mt-1 line-clamp-2 text-sm text-ink/60">{product.blurb}</p>
-        <p className="mt-2 text-xs text-ink/50">
+        <p className="mt-1 line-clamp-2 text-sm text-ink/65">{product.blurb}</p>
+        <p className="mt-2 text-xs text-ink/65">
           {product.rating !== undefined && product.reviews !== undefined
             ? `★ ${product.rating} (${product.reviews} ${product.reviews === 1 ? "review" : "reviews"})`
             : "—"} · {product.fit}
         </p>
-        <p className="mt-1 text-[11px] text-ink/50">
+        <p className="mt-1 text-[11px] text-ink/65">
           {source.host && product.shopUrl ? (
             <a
               href={product.shopUrl}
@@ -86,7 +86,7 @@ export default function ProductCard({ product }: { product: Product }) {
               style={{ backgroundColor: colorHex(c) }}
             />
           ))}
-          <span className="ml-1 text-[11px] text-ink/50">
+          <span className="ml-1 text-[11px] text-ink/65">
             {product.colors.length} {product.colors.length === 1 ? "colour" : "colours"}
           </span>
         </div>

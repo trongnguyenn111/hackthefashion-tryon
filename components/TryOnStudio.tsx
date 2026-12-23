@@ -335,7 +335,7 @@ function UploadButton({
       )}
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink">{label}</span>
-        <span className="mt-0.5 block text-xs text-ink/50">{sublabel}</span>
+        <span className="mt-0.5 block text-xs text-ink/65">{sublabel}</span>
       </span>
     </button>
   );
@@ -996,7 +996,7 @@ export default function TryOnStudio({
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 ring-1 ring-ink/10">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink">New here? Try the guided demo</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-ink/60">
+            <p className="mt-0.5 text-xs leading-relaxed text-ink/65">
               One tap runs {GUIDED_DEMO_PERSON.label} with the real catalogue piece{" "}
               {GUIDED_DEMO_PRODUCT.name} ({formatPrice(GUIDED_DEMO_PRODUCT.price)}) to a clearly
               labelled <strong>SIMULATED</strong> result — built in your browser, no upload and no
@@ -1034,7 +1034,7 @@ export default function TryOnStudio({
                 <h3 className="text-sm font-semibold text-ink">Your photo</h3>
                 <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">Required</span>
               </div>
-              <p className="mt-1 text-sm text-ink/60">
+              <p className="mt-1 text-sm text-ink/65">
                 One adult, full-length, facing the camera, good light. Your original photo is used
                 only for this try-on and is never saved on our server; derived result thumbnails are
                 stored locally in this browser under My Try-Ons.
@@ -1056,7 +1056,7 @@ export default function TryOnStudio({
                 }}
               />
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="self-center text-xs text-ink/50">No photo? Use a sample:</span>
+                <span className="self-center text-xs text-ink/65">No photo? Use a sample:</span>
                 {SAMPLE_PEOPLE.map((s) => (
                   <button
                     key={s.label}
@@ -1082,7 +1082,7 @@ export default function TryOnStudio({
                 <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">2</span>
                   <h3 className="text-sm font-semibold text-ink">Garment photo</h3>
-                  <span className="rounded-md border border-ink/20 px-2 py-0.5 text-xs font-semibold text-ink/60">Optional</span>
+                  <span className="rounded-md border border-ink/20 px-2 py-0.5 text-xs font-semibold text-ink/65">Optional</span>
                 </div>
                 {preselected ? (
                   <div className="mt-3 flex items-center gap-3 rounded-2xl bg-cream p-3 ring-1 ring-ink/10">
@@ -1091,7 +1091,7 @@ export default function TryOnStudio({
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-ink">{preselected.name}</p>
-                      <p className="text-sm text-ink/60">
+                      <p className="text-sm text-ink/65">
                         {formatPrice(preselected.price)} · {preselected.fit}
                       </p>
                     </div>
@@ -1132,7 +1132,7 @@ export default function TryOnStudio({
 
           {look ? (
             <div className="mt-3 space-y-2">
-              <p className="text-xs leading-relaxed text-ink/60">
+              <p className="text-xs leading-relaxed text-ink/65">
                 Trying the look &ldquo;{look.name}&rdquo; — one piece at a time. Your photo stays
                 put between pieces, and each piece is one try-on (one credit in live mode).
               </p>
@@ -1156,17 +1156,17 @@ export default function TryOnStudio({
                       <span className="block truncate text-sm font-semibold text-ink">
                         {i + 1}. {p.name}
                       </span>
-                      <span className="block text-xs text-ink/55">
+                      <span className="block text-xs text-ink/65">
                         {formatPrice(p.price)} · {p.fit}
                       </span>
                     </span>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                         done
-                          ? "bg-emerald-500 text-white"
+                          ? "bg-emerald-700 text-white"
                           : current
                             ? "bg-accent text-white"
-                            : "bg-ink/10 text-ink/60"
+                            : "bg-ink/10 text-ink/65"
                       }`}
                     >
                       {done ? "✓ Tried" : current ? "Trying now" : "Tap to try"}
@@ -1210,7 +1210,7 @@ export default function TryOnStudio({
                     </div>
                     <div className="bg-white px-2 py-1.5">
                       <p className="truncate text-[11px] font-medium text-ink">{p.name}</p>
-                      <p className="text-[11px] text-ink/55">{formatPrice(p.price)}</p>
+                      <p className="text-[11px] text-ink/65">{formatPrice(p.price)}</p>
                     </div>
                   </button>
                 ))}
@@ -1288,11 +1288,11 @@ export default function TryOnStudio({
               <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
                 <div className="h-12 w-12 animate-spin rounded-full border-4 border-ink/15 border-t-accent" />
                 <p className="text-sm font-medium text-ink">{PROGRESS_STEPS[step]}</p>
-                <p className="max-w-xs text-xs text-ink/50">
+                <p className="max-w-xs text-xs text-ink/65">
                   Real AI try-ons usually take under 30 seconds. Please keep this tab open.
                 </p>
                 {mode === "live" && (
-                  <p className="text-xs tabular-nums text-ink/50">{formatElapsed(elapsedSec)} elapsed</p>
+                  <p className="text-xs tabular-nums text-ink/65">{formatElapsed(elapsedSec)} elapsed</p>
                 )}
               </div>
             )}
@@ -1308,18 +1308,18 @@ export default function TryOnStudio({
                           aria-hidden="true"
                           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                             state === "done"
-                              ? "bg-emerald-500 text-white"
+                              ? "bg-emerald-700 text-white"
                               : state === "active"
                                 ? "bg-accent text-white"
-                                : "bg-ink/10 text-ink/40"
+                                : "bg-ink/10 text-ink/65"
                           }`}
                         >
                           {state === "done" ? "✓" : i + 1}
                         </span>
-                        <span className={state === "todo" ? "text-ink/40" : "font-medium text-ink"}>
+                        <span className={state === "todo" ? "text-ink/65" : "font-medium text-ink"}>
                           {label}
                           {state === "active" && (
-                            <span className="block text-xs font-normal text-ink/60">
+                            <span className="block text-xs font-normal text-ink/65">
                               {PROGRESS_STEPS[1 + (Math.floor(elapsedSec / 6) % 3)]}
                             </span>
                           )}
@@ -1328,29 +1328,29 @@ export default function TryOnStudio({
                     );
                   })}
                 </ol>
-                <p className="text-xs tabular-nums text-ink/60">{formatElapsed(elapsedSec)} elapsed</p>
-                <p className="max-w-xs text-xs text-ink/50">
+                <p className="text-xs tabular-nums text-ink/65">{formatElapsed(elapsedSec)} elapsed</p>
+                <p className="max-w-xs text-xs text-ink/65">
                   Real AI try-ons usually take under a minute. We check for your result every few
                   seconds — please keep this tab open.
                 </p>
-                {pollNote && <p className="text-xs text-ink/60">{pollNote}</p>}
+                {pollNote && <p className="text-xs text-ink/65">{pollNote}</p>}
               </div>
             )}
             {phase === "timeout" && pendingId && (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
                 <p className="text-sm font-semibold text-ink">We stopped checking automatically.</p>
-                <p className="max-w-xs text-xs text-ink/60">
+                <p className="max-w-xs text-xs text-ink/65">
                   {error
                     ? "We couldn't confirm the status of your try-on."
                     : `Your try-on hasn't finished after ${formatElapsed(elapsedSec)}.`}{" "}
                   It was accepted and may still finish — please don&apos;t submit it again (that would
                   spend another credit). Use the button below to check on it.
                 </p>
-                <p className="text-xs text-ink/60">
+                <p className="text-xs text-ink/65">
                   Try-on id: <code className="rounded bg-ink/5 px-1 select-all">{pendingId}</code>
                 </p>
                 {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">{error}</p>}
-                {pollNote && <p className="text-xs text-ink/60">{pollNote}</p>}
+                {pollNote && <p className="text-xs text-ink/65">{pollNote}</p>}
                 <button
                   type="button"
                   onClick={checkPendingStatus}
@@ -1396,7 +1396,7 @@ export default function TryOnStudio({
                               className="object-cover"
                             />
                           </div>
-                          <figcaption className="mt-1 text-center text-xs font-medium text-ink/60">Before — your photo</figcaption>
+                          <figcaption className="mt-1 text-center text-xs font-medium text-ink/65">Before — your photo</figcaption>
                         </figure>
                         <figure>
                           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl ring-1 ring-ink/10">
@@ -1409,12 +1409,12 @@ export default function TryOnStudio({
                                 className="object-cover"
                               />
                             ) : (
-                              <div className="flex h-full items-center justify-center p-3 text-center text-xs text-ink/50">
+                              <div className="flex h-full items-center justify-center p-3 text-center text-xs text-ink/65">
                                 {result.title ?? "Garment"}
                               </div>
                             )}
                           </div>
-                          <figcaption className="mt-1 text-center text-xs font-medium text-ink/60">The garment →</figcaption>
+                          <figcaption className="mt-1 text-center text-xs font-medium text-ink/65">The garment →</figcaption>
                         </figure>
                         <p className="col-span-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
                           SIMULATED PREVIEW — NOT AI. The composite preview could not be built in this
@@ -1424,7 +1424,7 @@ export default function TryOnStudio({
                     ) : (
                       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
                         <div className="h-8 w-8 animate-spin rounded-full border-4 border-ink/15 border-t-accent" />
-                        <p className="text-sm text-ink/60">Building your simulated preview…</p>
+                        <p className="text-sm text-ink/65">Building your simulated preview…</p>
                       </div>
                     )}
                   </div>
@@ -1437,21 +1437,21 @@ export default function TryOnStudio({
                       afterLabel="AI try-on"
                       beforeAlt="Your original photo"
                       afterAlt={`You wearing ${result.title ?? "the garment"}`}
-                      badge={{ text: "AI-GENERATED TRY-ON", className: "bg-emerald-500 text-white" }}
+                      badge={{ text: "AI-GENERATED TRY-ON", className: "bg-emerald-700 text-white" }}
                     />
-                    <p className="px-4 pt-3 text-xs leading-relaxed text-ink/60">
+                    <p className="px-4 pt-3 text-xs leading-relaxed text-ink/65">
                       Drag the handle to compare your photo with the AI try-on.
                     </p>
                   </div>
                 )}
                 <div className="border-t border-ink/10 bg-white p-4">
                   <p className="text-sm font-semibold text-ink">{result.title}</p>
-                  <p className="mt-0.5 text-xs text-ink/60">{result.message}</p>
+                  <p className="mt-0.5 text-xs text-ink/65">{result.message}</p>
                   <ProductSource
                     source={resolveProductSource(garment?.id ?? null, result.title)}
                     className="mt-1.5"
                   />
-                  <p className="mt-1 text-xs font-medium text-ink/55">
+                  <p className="mt-1 text-xs font-medium text-ink/65">
                     {visualizationDisclaimer(result.mode === "mock" ? "mock" : "live")}
                   </p>
                   <div
@@ -1542,7 +1542,7 @@ export default function TryOnStudio({
                           View product →
                         </Link>
                         <div className="flex w-full flex-wrap items-center gap-2 pt-1">
-                          <span className="text-xs font-medium text-ink/60">Size</span>
+                          <span className="text-xs font-medium text-ink/65">Size</span>
                           <SizePills
                             small
                             sizes={garment.sizes}
@@ -1580,7 +1580,7 @@ export default function TryOnStudio({
                               className="object-cover"
                             />
                           </div>
-                          <p className="mt-1 line-clamp-2 text-[10px] font-medium leading-tight text-ink/60">
+                          <p className="mt-1 line-clamp-2 text-[10px] font-medium leading-tight text-ink/65">
                             {t.product.name}
                           </p>
                         </div>
@@ -1615,7 +1615,7 @@ export default function TryOnStudio({
             )}
             {phase !== "working" && phase !== "pending" && phase !== "timeout" && !result && (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-ink/5 text-ink/40 ring-1 ring-ink/10">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-ink/5 text-ink/65 ring-1 ring-ink/10">
                   <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 8.5a2.5 2.5 0 1 1 2.5-2.5" />
                     <path d="M12 8.5V10" />
@@ -1624,16 +1624,16 @@ export default function TryOnStudio({
                 </div>
                 <div>
                   <p className="font-display text-xl font-semibold text-ink">Your try-on will appear here</p>
-                  <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-ink/60">
+                  <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-ink/65">
                     Upload a photo, pick a garment — or upload one of your own — and see yourself
                     wearing it before you buy.
                   </p>
                 </div>
                 <ol className="flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-ink/70">
                   <li className="rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">1 · Your photo</li>
-                  <li aria-hidden="true" className="text-ink/35">→</li>
+                  <li aria-hidden="true" className="text-ink/65">→</li>
                   <li className="rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">2 · A garment</li>
-                  <li aria-hidden="true" className="text-ink/35">→</li>
+                  <li aria-hidden="true" className="text-ink/65">→</li>
                   <li className="rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">3 · See it on you</li>
                 </ol>
               </div>
@@ -1655,7 +1655,7 @@ export default function TryOnStudio({
               </button>
             </div>
           )}
-          <p className="mt-3 text-xs leading-relaxed text-ink/45">
+          <p className="mt-3 text-xs leading-relaxed text-ink/65">
             Powered by the Clothsy AI try-on API. Live try-on images are AI-generated and labelled as
             such; demo-mode previews are simulated illustrations, labelled SIMULATED — NOT AI. Only use
             photos of adults who have given consent.
@@ -1693,7 +1693,7 @@ export default function TryOnStudio({
             badge:
               result.mode === "mock"
                 ? { text: "SIMULATED PREVIEW — NOT AI", className: "bg-amber-400 text-amber-950" }
-                : { text: "AI-GENERATED TRY-ON", className: "bg-emerald-500 text-white" },
+                : { text: "AI-GENERATED TRY-ON", className: "bg-emerald-700 text-white" },
             productHref: garment ? `/product/${encodeURIComponent(garment.id)}` : null,
             source: resolveProductSource(garment?.id ?? null, result.title),
           }}

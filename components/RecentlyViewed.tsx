@@ -28,7 +28,7 @@ export default function RecentlyViewed() {
           <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             Recently viewed
           </h2>
-          <p className="mt-1 text-ink/60">Pick up where you left off — try one on.</p>
+          <p className="mt-1 text-ink/65">Pick up where you left off — try one on.</p>
         </div>
         <Link href="/shop" className="shrink-0 text-sm font-semibold text-accent hover:underline">
           View all →

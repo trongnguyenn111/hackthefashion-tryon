@@ -13,6 +13,7 @@ import CartDrawer from "@/components/CartDrawer";
 import { CartButton } from "@/components/CartButtons";
 import BackToTop from "@/components/BackToTop";
 import PwaStatus from "@/components/PwaStatus";
+import ThemeToggle from "@/components/ThemeToggle";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, SOCIAL_IMAGE } from "@/lib/seo";
 
 const geistSans = Geist({
@@ -38,7 +39,12 @@ const playfair = Playfair_Display({
 // tell crawlers every route is the home page.
 
 export const viewport: Viewport = {
-  themeColor: "#1c1917",
+  // Browser chrome follows the scheme; ThemeToggle rewrites these when the
+  // user overrides the OS choice manually.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf7f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#171412" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -79,8 +85,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-cream font-sans text-ink">
+        {/* Apply the saved/system theme before first paint (no flash of the
+            wrong scheme). Runs inline, reads only the vt-theme key. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('vt-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}}catch(e){}",
+          }}
+        />
         <a
           href="#main"
           className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-50 focus-visible:rounded-full focus-visible:bg-ink focus-visible:px-4 focus-visible:py-2 focus-visible:text-sm focus-visible:font-semibold focus-visible:text-white focus-visible:ring-2 focus-visible:ring-accent"
@@ -118,6 +132,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       <TryOnHistoryNavLink />
                       <WishlistNavLink />
                       <CartButton />
+                      <ThemeToggle />
                       <ModeBadge />
                     </nav>
                   </div>
@@ -142,14 +157,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <p className="font-bold text-ink">
                   Velvet <span className="text-accent">&amp;</span> Thread
                 </p>
-                <p className="mt-2 max-w-xs text-sm text-ink/60">
+                <p className="mt-2 max-w-xs text-sm text-ink/65">
                   An AI virtual fitting room. See yourself in every garment before you buy — fewer
                   surprises, fewer returns.
                 </p>
               </div>
               <div>
                 <p className="text-sm font-semibold text-ink">Explore</p>
-                <ul className="mt-2 space-y-1.5 text-sm text-ink/60">
+                <ul className="mt-2 space-y-1.5 text-sm text-ink/65">
                   <li>
                     <Link href="/" className="hover:text-accent">
                       Try-On Studio
@@ -209,7 +224,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
               <div>
                 <p className="text-sm font-semibold text-ink">Your photos, your rules</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink/60">
+                <p className="mt-2 text-sm leading-relaxed text-ink/65">
                   Original uploaded photos are processed only with your consent and never saved to
                   our server or shared. Derived result thumbnails stay in this browser&apos;s{" "}
                   <code className="rounded bg-cream px-1 py-0.5 font-mono text-[11px] text-ink">
@@ -227,7 +242,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </p>
               </div>
             </div>
-            <p className="mt-8 border-t border-ink/10 pt-4 text-xs text-ink/45">
+            <p className="mt-8 border-t border-ink/10 pt-4 text-xs text-ink/65">
               Built for HackTheFashion Global&apos;26 (Try-On Commerce track) by Trọng Nguyễn Web Studio
               · Powered by the Clothsy AI try-on API · Demo catalogue — checkout is a demo: no
               payment is taken and nothing is shipped.

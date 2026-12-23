@@ -39,7 +39,7 @@ export default function ComparePage() {
           <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Compare pieces
           </h1>
-          <p className="mt-2 text-sm text-ink/60" aria-live="polite">
+          <p className="mt-2 text-sm text-ink/65" aria-live="polite">
             {count} pieces selected
           </p>
         </div>
@@ -64,7 +64,7 @@ export default function ComparePage() {
         <table className="w-full min-w-[600px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-ink/10 bg-cream/60">
-              <th scope="col" className="w-36 p-4 text-xs font-bold uppercase tracking-wider text-ink/50">
+              <th scope="col" className="w-36 p-4 text-xs font-bold uppercase tracking-wider text-ink/65">
                 Feature
               </th>
               {products.map((p) => (
@@ -81,7 +81,7 @@ export default function ComparePage() {
                         type="button"
                         onClick={() => remove(p.id)}
                         aria-label={`Remove ${p.name} from compare`}
-                        className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-ink/60 ring-1 ring-ink/15 transition hover:ring-ink hover:text-ink"
+                        className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-ink/65 ring-1 ring-ink/15 transition hover:ring-ink hover:text-ink"
                       >
                         Remove
                       </button>
@@ -139,7 +139,7 @@ export default function ComparePage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-bold text-ink">{formatPrice(p.price)}</span>
                       {p.compareAt && (
-                        <span className="text-xs text-ink/45 line-through">{formatPrice(p.compareAt)}</span>
+                        <span className="text-xs text-ink/65 line-through">{formatPrice(p.compareAt)}</span>
                       )}
                       {savings > 0 && (
                         <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
@@ -147,7 +147,7 @@ export default function ComparePage() {
                         </span>
                       )}
                       {isBestPrice && (
-                        <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                        <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-bold text-white">
                           Best price
                         </span>
                       )}
@@ -173,16 +173,16 @@ export default function ComparePage() {
                       {p.rating !== undefined && p.reviews !== undefined ? (
                         <>
                           <span className="font-medium text-ink">
-                            ★ {p.rating} <span className="text-ink/60">({p.reviews})</span>
+                            ★ {p.rating} <span className="text-ink/65">({p.reviews})</span>
                           </span>
                           {isTopRated && (
-                            <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">
+                            <span className="rounded-full bg-amber-700 px-2.5 py-0.5 text-xs font-bold text-white">
                               Top rated
                             </span>
                           )}
                         </>
                       ) : (
-                        <span className="text-ink/45">—</span>
+                        <span className="text-ink/65">—</span>
                       )}
                     </div>
                   </td>

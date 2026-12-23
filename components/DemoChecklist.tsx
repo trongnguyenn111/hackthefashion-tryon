@@ -175,7 +175,7 @@ export default function DemoChecklist({ steps }: { steps: DemoStep[] }) {
           );
         })}
       </ol>
-      <p className="mt-4 text-xs leading-relaxed text-ink/50">
+      <p className="mt-4 text-xs leading-relaxed text-ink/65">
         Ticks are stored only in this browser (localStorage) so you can leave for a step and come
         back — nothing about your run is sent to a server. Reset ticks clears them.
       </p>

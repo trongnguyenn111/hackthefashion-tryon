@@ -26,7 +26,7 @@ export default function SizeFit({ product }: { product: Product }) {
   const advice = submitted ? recommendSize(product, activeUsual) : null;
 
   const sourceBlock = (
-    <div className="mt-3 text-xs leading-relaxed text-ink/55">
+    <div className="mt-3 text-xs leading-relaxed text-ink/65">
       {sizeData.status === "sourced" ? (
         <>
           <p>
@@ -44,7 +44,7 @@ export default function SizeFit({ product }: { product: Product }) {
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead>
-                <tr className="border-b border-ink/10 text-ink/50">
+                <tr className="border-b border-ink/10 text-ink/65">
                   <th className="whitespace-nowrap py-1.5 pr-2 font-medium">Size</th>
                   {product.sizes.map((s) => (
                     <th key={s} className="whitespace-nowrap py-1.5 pr-2 font-medium">
@@ -102,7 +102,7 @@ export default function SizeFit({ product }: { product: Product }) {
     return (
       <div className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
         <h3 className="text-base font-semibold text-ink">Find your fit</h3>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/65">
           One size in this catalogue — there&apos;s no size to choose for this piece.
         </p>
         {sourceBlock}
@@ -113,14 +113,14 @@ export default function SizeFit({ product }: { product: Product }) {
   return (
     <div className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
       <h3 className="text-base font-semibold text-ink">Find your fit</h3>
-      <p className="mt-1 text-sm text-ink/60">
+      <p className="mt-1 text-sm text-ink/65">
         Tell us your usual size and we&apos;ll adjust it by this piece&apos;s catalogue fit
         label. That&apos;s all this can honestly do — see the confidence note below.
       </p>
 
       <div className="mt-4">
         <label className="block max-w-xs">
-          <span className="text-xs font-medium text-ink/60">Your usual size</span>
+          <span className="text-xs font-medium text-ink/65">Your usual size</span>
           <select
             value={activeUsual}
             onChange={(e) => setUsual(e.target.value)}
@@ -150,7 +150,7 @@ export default function SizeFit({ product }: { product: Product }) {
             <strong className="text-lg text-accent">{advice.recommended}</strong>
           </p>
           <p className="mt-1 text-sm text-ink/70">{advice.note}</p>
-          <p className="mt-2 text-xs leading-relaxed text-ink/55">
+          <p className="mt-2 text-xs leading-relaxed text-ink/65">
             <strong className="text-ink/75">Confidence: {advice.confidence}.</strong>{" "}
             {advice.confidenceBasis} A try-on photo shows how it looks — size still follows
             your measurements.

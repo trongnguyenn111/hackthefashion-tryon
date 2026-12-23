@@ -41,7 +41,7 @@ function PiecePicker({
   return (
     <fieldset>
       <legend className="text-sm font-bold uppercase tracking-[0.14em] text-ink">
-        {legend} <span className="font-medium normal-case tracking-normal text-ink/55">({pieces.length} in catalogue)</span>
+        {legend} <span className="font-medium normal-case tracking-normal text-ink/65">({pieces.length} in catalogue)</span>
       </legend>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {pieces.map((piece) => {
@@ -79,7 +79,7 @@ function PiecePicker({
                 </span>
                 <span className="block p-3 pb-1">
                   <span className="line-clamp-2 text-sm font-semibold text-ink">{piece.name}</span>
-                  <span className="mt-0.5 block text-xs text-ink/60">
+                  <span className="mt-0.5 block text-xs text-ink/65">
                     {formatPrice(piece.price)} · {piece.brand} · {piece.category}
                   </span>
                 </span>
@@ -220,10 +220,10 @@ export default function OutfitBuilder() {
             </ul>
             <p className="mt-3 text-sm font-semibold text-ink">
               Total {formatPrice(outfitTotal(pair.top, pair.bottom))}{" "}
-              <span className="font-normal text-ink/55">(sum of the two catalogue prices)</span>
+              <span className="font-normal text-ink/65">(sum of the two catalogue prices)</span>
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-ink/60">{OUTFIT_DISCLAIMER}</p>
-            <p className="mt-1 text-xs leading-relaxed text-ink/60">
+            <p className="mt-2 text-xs leading-relaxed text-ink/65">{OUTFIT_DISCLAIMER}</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink/65">
               Saving stores this board on this device in My Try-Ons. No photo is uploaded, no AI
               try-on is run, and no Clothsy credit is spent — try each piece on separately in the
               Studio for a real AI result.

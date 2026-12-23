@@ -186,11 +186,11 @@ function ShopInner() {
   return (
     <div className={`mx-auto max-w-6xl px-4 sm:px-6 ${compareCount > 0 ? "pt-10 pb-28" : "py-10"}`}>
       <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Shop</h1>
-      <p className="mt-2 max-w-2xl text-ink/60">
+      <p className="mt-2 max-w-2xl text-ink/65">
         Every item has a virtual fitting room on its page. Try it on with your own photo, check your
         size, then decide — no guessing, no returns roulette.
       </p>
-      <p className="mt-2 max-w-2xl text-sm text-ink/50">
+      <p className="mt-2 max-w-2xl text-sm text-ink/65">
         {PRODUCTS.length} catalogue pieces, list prices {formatPrice(PRICE_BOUNDS.min)}–
         {formatPrice(PRICE_BOUNDS.max)}. Only {VERIFIED_SOURCE_COUNT} of {PRODUCTS.length} carry a
         verified original-listing link — filter by shop source below; the rest are labelled Source
@@ -199,7 +199,7 @@ function ShopInner() {
 
       {/* Occasions */}
       <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Shop by occasion">
-        <span className="text-xs font-bold uppercase tracking-wider text-ink/50">Occasion:</span>
+        <span className="text-xs font-bold uppercase tracking-wider text-ink/65">Occasion:</span>
         {(["All", ...OCCASIONS.map((o) => o.id)] as ("All" | Occasion)[]).map((o) => (
           <button
             key={o}
@@ -234,7 +234,7 @@ function ShopInner() {
             }`}
           >
             {c}{" "}
-            <span className={category === c ? "text-white/70" : "text-ink/45"}>
+            <span className={category === c ? "text-white/70" : "text-ink/65"}>
               ({categoryCount(c)})
             </span>
           </button>
@@ -243,7 +243,7 @@ function ShopInner() {
 
       {/* Colour families — derived from each product's real `colors` */}
       <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filter by colour">
-        <span className="text-xs font-bold uppercase tracking-wider text-ink/50">Colour:</span>
+        <span className="text-xs font-bold uppercase tracking-wider text-ink/65">Colour:</span>
         {COLOR_FAMILIES.map((f) => {
           const selected = colorFamilies.includes(f.id);
           return (
@@ -265,7 +265,7 @@ function ShopInner() {
                 style={{ background: f.swatch }}
               />
               {f.label}
-              <span className={selected ? "text-white/70" : "text-ink/45"}>({f.count})</span>
+              <span className={selected ? "text-white/70" : "text-ink/65"}>({f.count})</span>
             </button>
           );
         })}
@@ -305,13 +305,13 @@ function ShopInner() {
                 setQuery("");
                 setVisibleCount(PAGE_SIZE);
               }}
-              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-ink/50 transition hover:bg-ink/5 hover:text-ink"
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-ink/65 transition hover:bg-ink/5 hover:text-ink"
             >
               ×
             </button>
           )}
         </div>
-        <label className="flex items-center gap-2 text-sm text-ink/60">
+        <label className="flex items-center gap-2 text-sm text-ink/65">
           Sort
           <select
             value={sort}
@@ -329,7 +329,7 @@ function ShopInner() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-ink/60">
+        <label className="flex items-center gap-2 text-sm text-ink/65">
           Price
           <select
             value={priceRange}
@@ -347,7 +347,7 @@ function ShopInner() {
             ))}
           </select>
         </label>
-        <div className="flex items-center gap-1.5 text-sm text-ink/60">
+        <div className="flex items-center gap-1.5 text-sm text-ink/65">
           <input
             type="number"
             min={0}
@@ -374,7 +374,7 @@ function ShopInner() {
             className="w-24 rounded-full border border-ink/15 bg-white px-3 py-2 text-sm font-medium text-ink outline-none focus:border-accent"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-ink/60">
+        <label className="flex items-center gap-2 text-sm text-ink/65">
           Brand
           <select
             value={brand}
@@ -393,7 +393,7 @@ function ShopInner() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-ink/60">
+        <label className="flex items-center gap-2 text-sm text-ink/65">
           Shop source
           <select
             value={source}
@@ -412,7 +412,7 @@ function ShopInner() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-ink/60">
+        <label className="flex items-center gap-2 text-sm text-ink/65">
           My size
           <select
             value={size}
@@ -431,7 +431,7 @@ function ShopInner() {
             ))}
           </select>
         </label>
-        <span className="ml-auto text-sm text-ink/50" aria-live="polite">
+        <span className="ml-auto text-sm text-ink/65" aria-live="polite">
           {filtered.length} of {PRODUCTS.length} styles
         </span>
         {hasActiveFilters && (
@@ -454,7 +454,7 @@ function ShopInner() {
 
       {filtered.length === 0 ? (
         <div className="mt-12 rounded-3xl bg-white p-8 text-center ring-1 ring-ink/10">
-          <p className="text-ink/60">
+          <p className="text-ink/65">
             Nothing matches that combination yet. Try another word, category, colour, price range
             or shop source — only {VERIFIED_SOURCE_COUNT} of {PRODUCTS.length} pieces have a
             verified original listing.
@@ -477,7 +477,7 @@ function ShopInner() {
             ))}
           </div>
           <div className="mt-8 flex flex-col items-center gap-3">
-            <p className="text-sm text-ink/60" aria-live="polite">
+            <p className="text-sm text-ink/65" aria-live="polite">
               Showing {visible.length} of {filtered.length} styles
             </p>
             {hasMore && (
@@ -504,7 +504,7 @@ export default function ShopPage() {
       fallback={
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Shop</h1>
-          <p className="mt-2 text-ink/60">Loading styles…</p>
+          <p className="mt-2 text-ink/65">Loading styles…</p>
         </div>
       }
     >

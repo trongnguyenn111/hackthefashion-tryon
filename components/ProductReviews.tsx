@@ -106,7 +106,7 @@ export default function ProductReviews({ product }: { product: Product }) {
   return (
     <section aria-label="Reviews and fit feedback" className="mt-14">
       <h2 className="text-xl font-bold tracking-tight text-ink">What shoppers say</h2>
-      <p className="mt-1 text-sm text-ink/55">
+      <p className="mt-1 text-sm text-ink/65">
         ★ {product.rating} · {product.reviews}{" "}
         {product.reviews === 1 ? "real rating" : "real ratings"} · the written reviews below are
         samples
@@ -119,7 +119,7 @@ export default function ProductReviews({ product }: { product: Product }) {
             <p className="text-sm font-semibold text-ink">
               Rating breakdown — <span className="text-accent">★ {product.rating}</span> out of 5
             </p>
-            <span className="text-xs text-ink/50">
+            <span className="text-xs text-ink/65">
               {product.reviews} total {product.reviews === 1 ? "rating" : "ratings"}
             </span>
           </div>
@@ -139,7 +139,7 @@ export default function ProductReviews({ product }: { product: Product }) {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-ink/50">
+          <p className="mt-3 text-xs text-ink/65">
             Illustrative breakdown derived from the real rating and count above.
           </p>
         </div>
@@ -152,7 +152,7 @@ export default function ProductReviews({ product }: { product: Product }) {
           <div className="mt-4 space-y-2.5">
             {fit.map((f) => (
               <div key={f.label} className="flex items-center gap-3 text-xs sm:text-sm">
-                <span className="w-28 shrink-0 text-right text-ink/60">{f.label}</span>
+                <span className="w-28 shrink-0 text-right text-ink/65">{f.label}</span>
                 <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/10">
                   <div
                     className={`h-full rounded-full ${f.label === peak.label ? "bg-accent" : "bg-ink/35"}`}
@@ -163,7 +163,7 @@ export default function ProductReviews({ product }: { product: Product }) {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-ink/50">
+          <p className="mt-3 text-xs text-ink/65">
             Based on fit feedback for this piece. Cut: {product.fit} — the SizeFit recommender above
             already adjusts for it.
           </p>
@@ -179,10 +179,10 @@ export default function ProductReviews({ product }: { product: Product }) {
               {"☆".repeat(5 - r.rating)}
             </p>
             <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/75">&ldquo;{r.text}&rdquo;</p>
-            <p className="mt-3 text-xs font-medium text-ink/55">
+            <p className="mt-3 text-xs font-medium text-ink/65">
               {r.name} · Verified demo purchase
             </p>
-            <p className="mt-1 text-xs text-ink/50">
+            <p className="mt-1 text-xs text-ink/65">
               {r.context} · Fit: {r.fit}
             </p>
             <HelpfulButton

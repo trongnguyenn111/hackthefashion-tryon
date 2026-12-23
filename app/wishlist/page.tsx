@@ -60,7 +60,7 @@ function ShopLinks({ productId }: { productId: string }) {
           Original listing ↗
         </a>
       ) : (
-        <span className="font-medium text-ink/45">Original listing unavailable</span>
+        <span className="font-medium text-ink/65">Original listing unavailable</span>
       )}
     </div>
   );
@@ -138,7 +138,7 @@ function WishlistInner() {
           </>
         )}
       </h1>
-      <p className="mt-2 max-w-2xl text-ink/60">
+      <p className="mt-2 max-w-2xl text-ink/65">
         Pieces you saved while browsing. Try each one on yourself before you decide — your wishlist
         lives in this browser, no account needed.
       </p>
@@ -174,7 +174,7 @@ function WishlistInner() {
           <p className="font-display text-2xl font-semibold text-ink">
             {showEmptyShared ? "This shared link has no pieces" : "Nothing saved yet"}
           </p>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/60">
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/65">
             {showEmptyShared
               ? "The link carried no product ids, so there is nothing to restore. Ask for a fresh share link, or browse the shop."
               : "Tap the heart on any product to save it here. Saved pieces stay in this browser so you can come back and try them on later."}
@@ -201,14 +201,14 @@ function WishlistInner() {
                 aria-label={`Unavailable piece ${entry.id}`}
                 className="flex min-h-48 flex-col justify-center rounded-3xl border-2 border-dashed border-ink/20 bg-cream p-5 text-center"
               >
-                <p className="text-xs font-bold uppercase tracking-wider text-ink/45">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink/65">
                   Unavailable
                 </p>
                 <p className="mt-2 text-sm font-semibold text-ink">
                   No longer in the catalogue
                 </p>
-                <p className="mt-1 break-all font-mono text-xs text-ink/50">{entry.id}</p>
-                <p className="mt-2 text-xs leading-relaxed text-ink/55">
+                <p className="mt-1 break-all font-mono text-xs text-ink/65">{entry.id}</p>
+                <p className="mt-2 text-xs leading-relaxed text-ink/65">
                   This piece was in the shared link but cannot be restored or shopped anymore.
                 </p>
               </article>

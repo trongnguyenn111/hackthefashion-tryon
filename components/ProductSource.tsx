@@ -15,7 +15,7 @@ export default function ProductSource({
   className?: string;
 }) {
   return (
-    <p className={`text-xs leading-relaxed text-ink/60 ${className}`}>
+    <p className={`text-xs leading-relaxed text-ink/65 ${className}`}>
       <span className="font-medium text-ink/75">{source.name}</span>
       {" · "}
       {source.originalListingUrl ? (

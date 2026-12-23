@@ -34,7 +34,7 @@ export function AddToCartButton({ product, className }: { product: Product; clas
   return (
     <div className={className}>
       <label className="block">
-        <span className="text-xs font-medium text-ink/60">Size</span>
+        <span className="text-xs font-medium text-ink/65">Size</span>
         <select
           value={activeSize}
           onChange={(e) => setSize(e.target.value)}

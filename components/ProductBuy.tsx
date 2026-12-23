@@ -56,9 +56,9 @@ export default function ProductBuy({ product }: { product: Product }) {
   // <select> because it has ~64px of height to work with.
   const sizePills = (
     <div>
-      <p className="text-xs font-medium text-ink/60">
+      <p className="text-xs font-medium text-ink/65">
         Size — <span className="font-semibold text-ink">{activeSize}</span>
-        <span className="ml-2 font-normal text-ink/50">· {product.fit}</span>
+        <span className="ml-2 font-normal text-ink/65">· {product.fit}</span>
       </p>
       <div className="mt-2">
         <SizePills
@@ -101,7 +101,7 @@ export default function ProductBuy({ product }: { product: Product }) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">{product.name}</p>
-              <p className="text-xs text-ink/60">
+              <p className="text-xs text-ink/65">
                 {formatPrice(product.price)}
                 {product.compareAt && <span className="ml-1 line-through">{formatPrice(product.compareAt)}</span>}
               </p>
@@ -133,7 +133,7 @@ export default function ProductBuy({ product }: { product: Product }) {
               type="button"
               onClick={() => setDismissed(true)}
               aria-label="Hide quick buy bar"
-              className="shrink-0 rounded-full px-2 py-1 text-lg leading-none text-ink/50 hover:bg-ink/5 hover:text-ink"
+              className="shrink-0 rounded-full px-2 py-1 text-lg leading-none text-ink/65 hover:bg-ink/5 hover:text-ink"
             >
               ×
             </button>

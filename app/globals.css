@@ -35,6 +35,7 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
 
 body {
@@ -47,12 +48,202 @@ body {
   color: #fff;
 }
 
+/* Placeholder text is real text for contrast purposes: the browser default
+   grey sits near 2:1 on cream/white. 65% ink measures 5.26:1 on cream and
+   5.40:1 on white in light mode; the same mix in dark mode is 7.25:1 on
+   the page background. Opacity must be reset — Firefox dims placeholders. */
+::placeholder {
+  color: color-mix(in srgb, var(--color-ink) 65%, transparent);
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   Dark mode (TryOn r12)
+   ---------------------------------------------------------------------------
+   Strategy: flip the three design tokens, then override the handful of
+   fixed-palette surfaces (white cards, status tints, overlays) that do not
+   read a token. Every component already colours itself from ink/cream/
+   accent, so the whole site themes from here — no dark: variants needed.
+   Measured contrast (WCAG relative luminance, computed, not eyeballed):
+     light ink #f5efe8 on page #171412 ....... 16.06:1
+     light ink at 65% on page .................  7.25:1 (secondary text)
+     light ink on card #292524 ................ 13.29:1
+     accent text #fb923c on page / card .......  8.10:1 / 6.70:1
+     white on solid accent #c2410c ............  5.18:1 (buttons/panels)
+     dark ink #1c1917 on inverted panel ....... 15.32:1
+   These rules are intentionally unlayered: Tailwind utilities live in
+   @layer utilities, so unlayered author rules win without !important. */
+.dark {
+  color-scheme: dark;
+  --color-ink: #f5efe8;
+  --color-cream: #171412;
+  --color-accent: #fb923c;
+}
+
+.dark ::selection {
+  background: #fb923c;
+  color: #431407;
+}
+
+/* White surfaces become warm dark cards; translucent white bars follow. */
+.dark .bg-white {
+  background-color: #292524;
+}
+.dark .hover\:bg-white:hover {
+  background-color: #332b26;
+}
+.dark .bg-white\/95 {
+  background-color: rgb(41 37 36 / 0.95);
+}
+
+/* Solid accent stays the deep orange so white button/panel text keeps
+   5.18:1; only accent *text/borders/rings* use the lighter token above. */
+.dark .bg-accent,
+.dark .hover\:bg-accent:hover {
+  background-color: #c2410c;
+}
+
+/* Solid ink surfaces (primary buttons, hero panel, compare bar) invert to
+   a light panel with dark text instead of disappearing into the page. */
+.dark .bg-ink,
+.dark .hover\:bg-ink:hover,
+.dark .group:hover .group-hover\:bg-ink,
+.dark .focus-visible\:bg-ink:focus-visible {
+  background-color: #f5efe8;
+  color: #1c1917;
+}
+.dark .bg-ink .text-white,
+.dark .bg-ink .hover\:text-white:hover {
+  color: #1c1917;
+}
+.dark .bg-ink .text-white\/90,
+.dark .bg-ink .text-white\/85,
+.dark .bg-ink .text-white\/80 {
+  color: rgb(28 25 23 / 0.85);
+}
+.dark .bg-ink .text-white\/70,
+.dark .bg-ink .text-white\/50 {
+  color: rgb(28 25 23 / 0.7);
+}
+.dark .bg-ink .text-orange-200,
+.dark .bg-ink .text-orange-300 {
+  color: #c2410c;
+}
+.dark .bg-ink .bg-white\/10,
+.dark .bg-ink .bg-white\/15,
+.dark .bg-ink .hover\:bg-white\/10:hover {
+  background-color: rgb(28 25 23 / 0.08);
+}
+.dark .bg-ink .ring-white\/15,
+.dark .bg-ink .ring-white\/25,
+.dark .bg-ink .ring-white\/50 {
+  --tw-ring-color: rgb(28 25 23 / 0.25);
+}
+.dark .bg-ink .border-white\/15 {
+  border-color: rgb(28 25 23 / 0.15);
+}
+.dark .bg-ink .hover\:bg-white:hover {
+  background-color: #ffffff;
+}
+/* CompleteTheLook styles its child button with arbitrary variants. */
+.dark [class*="[&>button]:bg-white"] > button {
+  background-color: #292524;
+}
+.dark [class*="[&>button:hover]:bg-ink"] > button:hover {
+  background-color: #f5efe8;
+  color: #1c1917;
+}
+
+/* Translucent ink overlays/chips must stay dark scrims over photos and
+   modals — the flipped token would make them milky light veils. */
+.dark .bg-ink\/85 {
+  background-color: rgb(12 10 9 / 0.85);
+}
+.dark .bg-ink\/80 {
+  background-color: rgb(12 10 9 / 0.8);
+}
+.dark .bg-ink\/75 {
+  background-color: rgb(12 10 9 / 0.75);
+}
+.dark .bg-ink\/70 {
+  background-color: rgb(12 10 9 / 0.7);
+}
+.dark .bg-ink\/50 {
+  background-color: rgb(12 10 9 / 0.5);
+}
+
+/* Status tints: pale panels become deep tints, their dark text lightens.
+   Amber-950 on the solid amber-400 badge is restored afterwards. */
+.dark .bg-amber-50,
+.dark .bg-amber-50\/60,
+.dark .bg-amber-100,
+.dark .hover\:bg-amber-100:hover,
+.dark .bg-orange-100,
+.dark .hover\:bg-orange-100:hover {
+  background-color: #451a03;
+}
+.dark .text-amber-800,
+.dark .text-amber-900,
+.dark .text-amber-950 {
+  color: #fde68a;
+}
+.dark .bg-amber-400.text-amber-950 {
+  color: #451a03;
+}
+.dark .ring-amber-200,
+.dark .ring-amber-300 {
+  --tw-ring-color: #92400e;
+}
+.dark .bg-red-50,
+.dark .hover\:bg-red-50:hover {
+  background-color: #450a0a;
+}
+.dark .text-red-700,
+.dark .text-red-800 {
+  color: #fca5a5;
+}
+.dark .ring-red-200 {
+  --tw-ring-color: #7f1d1d;
+}
+.dark .hover\:ring-red-300:hover {
+  --tw-ring-color: #991b1b;
+}
+.dark .bg-emerald-50,
+.dark .bg-emerald-50\/60,
+.dark .bg-emerald-50\/70,
+.dark .bg-emerald-100 {
+  background-color: #022c22;
+}
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-emerald-900,
+.dark .text-emerald-950 {
+  color: #6ee7b7;
+}
+.dark .ring-emerald-200,
+.dark .ring-emerald-200\/80 {
+  --tw-ring-color: #065f46;
+}
+
 /* Visible keyboard focus everywhere, including links/buttons that do not
    set their own focus ring. Components with a Tailwind focus-visible ring
-   keep theirs; this is the floor, not a replacement. */
+   keep theirs; this is the floor, not a replacement. Because this rule is
+   unlayered it also wins over the `outline-none` utility on form fields,
+   whose only other focus cue was a 1px border-colour change — fields now
+   get the same 2px outline as everything else. Accent measures 4.85:1 on
+   cream and 8.10:1 on the dark page, above the 3:1 non-text floor. */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Windows High Contrast / forced-colours: keep the focus outline in a
+   system colour instead of letting it be recoloured away. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

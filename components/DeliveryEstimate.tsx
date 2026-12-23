@@ -61,7 +61,7 @@ export default function DeliveryEstimate() {
     <div className="rounded-2xl border border-ink/10 bg-white px-4 py-3.5 text-sm text-ink/70">
       <h2 className="text-sm font-bold text-ink">Delivery</h2>
       {!estimate ? (
-        <p className="mt-1 text-sm text-ink/60">Calculating delivery…</p>
+        <p className="mt-1 text-sm text-ink/65">Calculating delivery…</p>
       ) : (
         <>
           <p className="mt-1">
@@ -77,7 +77,7 @@ export default function DeliveryEstimate() {
             </span>{" "}
             for delivery by {estimate.first}
           </p>
-          <p className="mt-1 text-xs text-ink/45">(Demo — no real shipping)</p>
+          <p className="mt-1 text-xs text-ink/65">(Demo — no real shipping)</p>
         </>
       )}
     </div>

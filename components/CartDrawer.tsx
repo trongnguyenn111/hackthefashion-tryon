@@ -24,11 +24,11 @@ function CartShopLinks({ productId, onNavigate }: { productId: string; onNavigat
         View in shop →
       </Link>
       {source.originalListingUrl ? (
-        <a href={source.originalListingUrl} target="_blank" rel="noopener noreferrer" className="text-ink/60 underline-offset-4 hover:text-accent hover:underline">
+        <a href={source.originalListingUrl} target="_blank" rel="noopener noreferrer" className="text-ink/65 underline-offset-4 hover:text-accent hover:underline">
           Original listing ↗
         </a>
       ) : (
-        <span className="font-medium text-ink/40">Original listing unavailable</span>
+        <span className="font-medium text-ink/65">Original listing unavailable</span>
       )}
     </p>
   );
@@ -144,7 +144,7 @@ export default function CartDrawer() {
           <h2 className="text-lg font-bold text-ink">
             {activeStep === "done" ? "Demo order placed" : `Your cart (${count})`}
           </h2>
-          <button type="button" onClick={close} aria-label="Close cart" className="rounded-full px-3 py-1 text-xl text-ink/60 hover:bg-ink/5 hover:text-ink">
+          <button type="button" onClick={close} aria-label="Close cart" className="rounded-full px-3 py-1 text-xl text-ink/65 hover:bg-ink/5 hover:text-ink">
             ×
           </button>
         </div>
@@ -153,7 +153,7 @@ export default function CartDrawer() {
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
             <p className="text-4xl" aria-hidden="true">✓</p>
             <p className="text-lg font-bold text-ink">Thank you, {name.trim()}!</p>
-            <p className="text-sm text-ink/60">
+            <p className="text-sm text-ink/65">
               Demo order <strong className="text-ink">{orderNo}</strong> is confirmed. This is a
               demo checkout — no payment was taken, no card was asked for, and nothing will be
               shipped. A confirmation would go to {email.trim()}.
@@ -169,19 +169,19 @@ export default function CartDrawer() {
               show the order confirmation. Never enter card details here.
             </p>
             <label className="mt-4 block">
-              <span className="text-xs font-medium text-ink/60">Name</span>
+              <span className="text-xs font-medium text-ink/65">Name</span>
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name"
                 className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm outline-none focus:border-accent" />
             </label>
             <label className="mt-3 block">
-              <span className="text-xs font-medium text-ink/60">Email</span>
+              <span className="text-xs font-medium text-ink/65">Email</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"
                 className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm outline-none focus:border-accent" />
             </label>
             {formError && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">{formError}</p>}
             <div className="mt-4 rounded-2xl bg-cream p-4 text-sm ring-1 ring-ink/10">
-              <p className="flex justify-between"><span className="text-ink/60">Items ({count})</span><span className="font-semibold text-ink">{formatPrice(subtotal)}</span></p>
-              <p className="mt-1 flex justify-between"><span className="text-ink/60">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : formatPrice(shipping)}</span></p>
+              <p className="flex justify-between"><span className="text-ink/65">Items ({count})</span><span className="font-semibold text-ink">{formatPrice(subtotal)}</span></p>
+              <p className="mt-1 flex justify-between"><span className="text-ink/65">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : formatPrice(shipping)}</span></p>
               <p className="mt-2 flex justify-between border-t border-ink/10 pt-2 text-base"><span className="font-semibold text-ink">Total</span><span className="font-bold text-ink">{formatPrice(total)}</span></p>
             </div>
             <button type="button" onClick={placeDemoOrder} className="mt-4 w-full rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-white hover:bg-accent">
@@ -193,7 +193,7 @@ export default function CartDrawer() {
           </div>
         ) : lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <p className="text-sm text-ink/60">Your cart is empty. Try something on first — then add it here.</p>
+            <p className="text-sm text-ink/65">Your cart is empty. Try something on first — then add it here.</p>
             <Link href="/shop" onClick={close} className="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white hover:bg-accent">
               Browse the shop
             </Link>
@@ -237,7 +237,7 @@ export default function CartDrawer() {
                     <Link href={`/product/${l.product.id}`} onClick={close} className="block truncate text-sm font-semibold text-ink hover:text-accent">
                       {l.product.name}
                     </Link>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink/55">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink/65">
                       <label className="flex items-center gap-1">
                         Size
                         <select
@@ -263,7 +263,7 @@ export default function CartDrawer() {
                       <button type="button" onClick={() => handleRemove(l)} className="ml-2 text-xs font-medium text-red-700 hover:underline">
                         Remove
                       </button>
-                      <button type="button" onClick={() => saveForLater(l)} className="text-xs font-medium text-ink/60 hover:text-accent hover:underline">
+                      <button type="button" onClick={() => saveForLater(l)} className="text-xs font-medium text-ink/65 hover:text-accent hover:underline">
                         Save for later
                       </button>
                     </div>
@@ -289,7 +289,7 @@ export default function CartDrawer() {
             <div className="border-t border-ink/10 p-5">
               {upsell.length > 0 && (
                 <div className="mb-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-ink/50">
+                  <p className="text-xs font-bold uppercase tracking-wider text-ink/65">
                     Complete the look
                   </p>
                   <ul className="mt-2 space-y-2">
@@ -306,7 +306,7 @@ export default function CartDrawer() {
                           >
                             {u.name}
                           </Link>
-                          <p className="text-xs text-ink/55">{formatPrice(u.price)}</p>
+                          <p className="text-xs text-ink/65">{formatPrice(u.price)}</p>
                         </div>
                         <button
                           type="button"
@@ -320,14 +320,14 @@ export default function CartDrawer() {
                   </ul>
                 </div>
               )}
-              <p className="flex justify-between text-sm"><span className="text-ink/60">Subtotal</span><span className="font-bold text-lg text-ink">{formatPrice(subtotal)}</span></p>
-              <p className="mt-1 flex justify-between text-sm"><span className="text-ink/60">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : formatPrice(shipping)}</span></p>
+              <p className="flex justify-between text-sm"><span className="text-ink/65">Subtotal</span><span className="font-bold text-lg text-ink">{formatPrice(subtotal)}</span></p>
+              <p className="mt-1 flex justify-between text-sm"><span className="text-ink/65">Shipping (demo)</span><span className="font-semibold text-ink">{shipping === 0 ? "Free" : formatPrice(shipping)}</span></p>
               <p className="mt-1 flex justify-between border-t border-ink/10 pt-2 text-base"><span className="font-semibold text-ink">Total</span><span className="font-bold text-lg text-ink">{formatPrice(total)}</span></p>
-              <p className="mt-1 text-xs text-ink/45">Demo checkout — no payment, no card, nothing shipped.</p>
+              <p className="mt-1 text-xs text-ink/65">Demo checkout — no payment, no card, nothing shipped.</p>
               <button type="button" onClick={startCheckout} className="mt-3 w-full rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-white hover:bg-accent">
                 Checkout (demo) — {formatPrice(total)}
               </button>
-              <button type="button" onClick={clear} className="mt-2 w-full rounded-full px-6 py-2 text-xs font-medium text-ink/60 hover:text-ink">
+              <button type="button" onClick={clear} className="mt-2 w-full rounded-full px-6 py-2 text-xs font-medium text-ink/65 hover:text-ink">
                 Clear cart
               </button>
             </div>
