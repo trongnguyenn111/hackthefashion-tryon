@@ -14,21 +14,23 @@ import { CartButton } from "@/components/CartButtons";
 import BackToTop from "@/components/BackToTop";
 import PwaStatus from "@/components/PwaStatus";
 import ThemeToggle from "@/components/ThemeToggle";
+import LanguageToggle from "@/components/LanguageToggle";
+import { LanguageProvider, T } from "@/lib/i18n";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, SOCIAL_IMAGE } from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
 });
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   style: ["normal", "italic"],
   weight: ["500", "600", "700"],
 });
@@ -87,19 +89,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-cream font-sans text-ink">
-        {/* Apply the saved/system theme before first paint (no flash of the
-            wrong scheme). Runs inline, reads only the vt-theme key. */}
+        {/* Apply the saved/system theme and the saved/browser language
+            before first paint (no flash of the wrong scheme, correct
+            <html lang> for screen readers). Reads only vt-theme/vt-lang. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('vt-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}}catch(e){}",
+              "try{var t=localStorage.getItem('vt-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}var l=localStorage.getItem('vt-lang');document.documentElement.lang=(l==='vi'||l==='en')?l:((navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en')}catch(e){}",
           }}
         />
+        <LanguageProvider>
         <a
           href="#main"
           className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-50 focus-visible:rounded-full focus-visible:bg-ink focus-visible:px-4 focus-visible:py-2 focus-visible:text-sm focus-visible:font-semibold focus-visible:text-white focus-visible:ring-2 focus-visible:ring-accent"
         >
-          Skip to main content
+          <T k="a11y.skipToMain" />
         </a>
         <CartProvider>
           <WishlistProvider>
@@ -110,28 +114,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     <Link href="/" className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-ink sm:text-lg">
                       Velvet <span className="text-accent">&amp;</span> Thread
                       <span className="ml-2 hidden rounded-full bg-ink px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-white lg:inline-block">
-                        AI Fitting Room
+                        <T k="brand.badge" />
                       </span>
                     </Link>
                     <nav className="flex min-w-0 items-center gap-0.5 text-sm font-medium max-lg:w-full max-lg:flex-wrap max-lg:justify-start sm:gap-1.5 lg:gap-2">
                       <Link href="/" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
-                        Studio
+                        <T k="nav.studio" />
                       </Link>
                       <Link href="/shop" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
-                        Shop
+                        <T k="nav.shop" />
                       </Link>
                       <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
-                        Lookbook
+                        <T k="nav.lookbook" />
                       </Link>
                       <Link href="/outfit-builder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
-                        Outfit Builder
+                        <T k="nav.outfitBuilder" />
                       </Link>
                       <Link href="/style-finder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
-                        Style Finder
+                        <T k="nav.styleFinder" />
                       </Link>
                       <TryOnHistoryNavLink />
                       <WishlistNavLink />
                       <CartButton />
+                      <LanguageToggle />
                       <ThemeToggle />
                       <ModeBadge />
                     </nav>
@@ -158,97 +163,93 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   Velvet <span className="text-accent">&amp;</span> Thread
                 </p>
                 <p className="mt-2 max-w-xs text-sm text-ink/65">
-                  An AI virtual fitting room. See yourself in every garment before you buy — fewer
-                  surprises, fewer returns.
+                  <T k="footer.tagline" />
                 </p>
               </div>
               <div>
-                <p className="text-sm font-semibold text-ink">Explore</p>
+                <p className="text-sm font-semibold text-ink"><T k="footer.explore" /></p>
                 <ul className="mt-2 space-y-1.5 text-sm text-ink/65">
                   <li>
                     <Link href="/" className="hover:text-accent">
-                      Try-On Studio
+                      <T k="footer.tryOnStudio" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/shop" className="hover:text-accent">
-                      Shop all
+                      <T k="footer.shopAll" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/lookbook" className="hover:text-accent">
-                      Shoppable lookbook
+                      <T k="footer.shoppableLookbook" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/outfit-builder" className="hover:text-accent">
-                      Outfit Builder (simulated board)
+                      <T k="footer.outfitBuilder" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/style-finder" className="hover:text-accent">
-                      Style Finder
+                      <T k="footer.styleFinder" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/my-tryons" className="hover:text-accent">
-                      My Try-Ons
+                      <T k="nav.myTryOns" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/wishlist" className="hover:text-accent">
-                      Your wishlist
+                      <T k="footer.yourWishlist" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/demo" className="hover:text-accent">
-                      Judge demo checklist
+                      <T k="footer.judgeDemo" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/before-after" className="hover:text-accent">
-                      Checkpoint: Before / After
+                      <T k="footer.beforeAfter" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/about" className="hover:text-accent">
-                      About
+                      <T k="footer.about" />
                     </Link>
                   </li>
                   <li>
                     <Link href="/faq" className="hover:text-accent">
-                      FAQ
+                      <T k="footer.faq" />
                     </Link>
                   </li>
                 </ul>
               </div>
               <div>
-                <p className="text-sm font-semibold text-ink">Your photos, your rules</p>
+                <p className="text-sm font-semibold text-ink"><T k="footer.privacyTitle" /></p>
                 <p className="mt-2 text-sm leading-relaxed text-ink/65">
-                  Original uploaded photos are processed only with your consent and never saved to
-                  our server or shared. Derived result thumbnails stay in this browser&apos;s{" "}
+                  <T k="footer.privacy1" />{" "}
                   <code className="rounded bg-cream px-1 py-0.5 font-mono text-[11px] text-ink">
                     localStorage
                   </code>{" "}
-                  — clear them anytime in{" "}
+                  <T k="footer.privacy2" />{" "}
                   <Link href="/my-tryons" className="underline hover:text-accent">
-                    My Try-Ons
+                    <T k="nav.myTryOns" />
                   </Link>
-                  . Live AI result images are hosted by Clothsy (up to 24h) and loaded through this
-                  app&apos;s server when viewed. Only use photos of consenting adults. Installed as
-                  an app, only the static catalogue shell is cached for offline browsing — AI
-                  try-on needs an internet connection, and your photos are never cached by the
-                  service worker.
+                  <T k="footer.privacy3" />
                 </p>
               </div>
             </div>
             <p className="mt-8 border-t border-ink/10 pt-4 text-xs text-ink/65">
-              Built for HackTheFashion Global&apos;26 (Try-On Commerce track) by Trọng Nguyễn Web Studio
-              · Powered by the Clothsy AI try-on API · Demo catalogue — checkout is a demo: no
-              payment is taken and nothing is shipped.
+              <T k="footer.built" />
+            </p>
+            <p className="mt-2 text-xs text-ink/65">
+              <T k="footer.languageNote" />
             </p>
           </div>
         </footer>
+        </LanguageProvider>
       </body>
     </html>
   );

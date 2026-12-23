@@ -5,10 +5,12 @@ import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import { getProduct } from "@/lib/products";
 import { readRecentViews } from "@/components/RecordView";
+import { useLanguage } from "@/lib/i18n";
 
 /** "Recently viewed" row for the homepage (localStorage, no account). */
 export default function RecentlyViewed() {
   const [ids, setIds] = useState<string[] | null>(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
     // Mount effect: read persisted views once so server render and first
@@ -26,12 +28,12 @@ export default function RecentlyViewed() {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Recently viewed
+            {t("home.recentTitle")}
           </h2>
-          <p className="mt-1 text-ink/65">Pick up where you left off — try one on.</p>
+          <p className="mt-1 text-ink/65">{t("home.recentSub")}</p>
         </div>
         <Link href="/shop" className="shrink-0 text-sm font-semibold text-accent hover:underline">
-          View all →
+          {t("home.viewAll")}
         </Link>
       </div>
       <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">

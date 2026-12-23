@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { useLanguage } from "@/lib/i18n";
 
 /**
  * Light/dark theme toggle (TryOn r12).
@@ -69,6 +70,7 @@ function getServerSnapshot() {
 
 export default function ThemeToggle() {
   const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { t } = useLanguage();
 
   const toggle = useCallback(() => {
     const next = !document.documentElement.classList.contains("dark");
@@ -85,8 +87,8 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={isDark}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={t(isDark ? "nav.themeToLight" : "nav.themeToDark")}
+      title={t(isDark ? "nav.themeToLight" : "nav.themeToDark")}
       className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-ink ring-1 ring-ink/20 transition hover:bg-ink/5 hover:ring-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {isDark ? (

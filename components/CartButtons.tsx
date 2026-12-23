@@ -4,18 +4,20 @@ import { useState } from "react";
 import { defaultSizeFor, useCart } from "@/lib/cart";
 import type { Product } from "@/lib/products";
 import { formatPrice } from "@/lib/formatPrice";
+import { useLanguage } from "@/lib/i18n";
 
 /** Header cart button with item-count badge. */
 export function CartButton() {
   const { count, openCart } = useCart();
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       onClick={openCart}
-      aria-label={`Open cart, ${count} item${count === 1 ? "" : "s"}`}
+      aria-label={t(count === 1 ? "nav.cartItemOne" : "nav.cartItemsMany", { count })}
       className="relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium hover:bg-ink/5"
     >
-      Cart
+      {t("nav.cart")}
       {count > 0 && (
         <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-white">
           {count}

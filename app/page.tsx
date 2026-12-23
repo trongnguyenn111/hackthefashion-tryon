@@ -6,6 +6,7 @@ import ProductCard from "@/components/ProductCard";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import { getProduct, LOOKS, OCCASIONS, PRODUCTS, topRated, TRENDING } from "@/lib/products";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from "@/lib/seo";
+import { T } from "@/lib/i18n";
 
 export const metadata: Metadata = pageMetadata({
   title: SITE_TITLE,
@@ -73,52 +74,51 @@ export default function Home() {
               href="#own-garment"
               className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent ring-1 ring-accent/25 transition hover:bg-accent/15"
             >
-              ✦ New — try on clothes you already own →
+              <T k="home.heroNew" />
             </a>
             <h1 className="mt-4 font-display text-5xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl">
-              See it on <em className="italic text-accent">you</em> before you buy it.
+              <T k="home.heroTitleBefore" />{" "}
+              <em className="italic text-accent"><T k="home.heroTitleEm" /></em>{" "}
+              <T k="home.heroTitleAfter" />
             </h1>
             <p className="mt-4 max-w-lg text-lg leading-relaxed text-ink/65">
-              Upload your photo, pick any garment, and our AI fitting room shows you wearing it in
-              seconds. Buy with confidence — and stop sending clothes back.
+              <T k="home.heroSub" />
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href="#studio"
                 className="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
               >
-                Try it on now — free
+                <T k="home.heroCtaTry" />
               </a>
               <Link
                 href="/shop"
                 className="rounded-full px-6 py-3 text-sm font-semibold text-ink ring-1 ring-ink/25 transition hover:ring-ink active:scale-[0.98]"
               >
-                Browse the shop
+                <T k="home.heroCtaShop" />
               </Link>
             </div>
             <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-ink/65">
-              <li>✓ No account needed</li>
-              <li>✓ No app to install</li>
-              <li>✓ Free to try</li>
+              <li><T k="home.heroTickAccount" /></li>
+              <li><T k="home.heroTickApp" /></li>
+              <li><T k="home.heroTickFree" /></li>
             </ul>
             <dl className="mt-6 grid max-w-md grid-cols-3 gap-4 border-t border-ink/10 pt-5">
               <div>
-                <dt className="text-xs text-ink/65">Try-on time</dt>
-                <dd className="mt-0.5 text-xl font-bold text-ink">~30 sec</dd>
+                <dt className="text-xs text-ink/65"><T k="home.statTimeLabel" /></dt>
+                <dd className="mt-0.5 text-xl font-bold text-ink"><T k="home.statTimeValue" /></dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/65">Size returns cut by</dt>
-                <dd className="mt-0.5 text-xl font-bold text-ink">up to 8%*</dd>
+                <dt className="text-xs text-ink/65"><T k="home.statReturnsLabel" /></dt>
+                <dd className="mt-0.5 text-xl font-bold text-ink"><T k="home.statReturnsValue" /></dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/65">Garments</dt>
-                <dd className="mt-0.5 text-xl font-bold text-ink">{PRODUCTS.length} styles</dd>
+                <dt className="text-xs text-ink/65"><T k="home.statGarmentsLabel" /></dt>
+                <dd className="mt-0.5 text-xl font-bold text-ink"><T k="home.statGarmentsValue" vars={{ count: PRODUCTS.length }} /></dd>
               </div>
             </dl>
             <p className="mt-3 text-xs text-ink/65">
-              *Zalando reported avoiding ~8% of size-related returns in 2025 with better fit
-              guidance; our fit guidance and size recommender aim to get the size right first
-              time.
+              <T k="home.statFootnote" />
             </p>
           </div>
           <div className="relative animate-fade-up" style={{ animationDelay: "120ms" }}>
@@ -134,12 +134,12 @@ export default function Home() {
               />
             </div>
             <div className="absolute -top-3 right-4 animate-float rounded-2xl bg-white px-4 py-2.5 shadow-lg ring-1 ring-ink/10">
-              <p className="text-xs font-bold text-ink">AI try-on · ~30 sec</p>
-              <p className="mt-0.5 text-[11px] text-ink/65">Realistic fit preview</p>
+              <p className="text-xs font-bold text-ink"><T k="home.floatBadgeTitle" /></p>
+              <p className="mt-0.5 text-[11px] text-ink/65"><T k="home.floatBadgeSub" /></p>
             </div>
             <div className="absolute -bottom-4 left-4 animate-float-slow rounded-2xl bg-white px-4 py-3 shadow-lg ring-1 ring-ink/10">
-              <p className="text-xs font-semibold text-ink">Styled look — try each piece on yourself below.</p>
-              <p className="mt-0.5 text-xs text-ink/65">Every product page has its own fitting room</p>
+              <p className="text-xs font-semibold text-ink"><T k="home.floatLookTitle" /></p>
+              <p className="mt-0.5 text-xs text-ink/65"><T k="home.floatLookSub" /></p>
             </div>
           </div>
         </div>
@@ -149,10 +149,10 @@ export default function Home() {
       <section id="studio" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">The fitting room</h2>
-            <p className="mt-1 text-ink/65">Three steps. No account, no app install, no card.</p>
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><T k="home.studioTitle" /></h2>
+            <p className="mt-1 text-ink/65"><T k="home.studioSub" /></p>
           </div>
-          <p className="text-xs text-ink/65">Powered by the Clothsy AI try-on API</p>
+          <p className="text-xs text-ink/65"><T k="home.studioPowered" /></p>
         </div>
         <TryOnStudio />
       </section>
@@ -163,36 +163,37 @@ export default function Home() {
           <div className="grid items-center gap-8 p-8 sm:p-12 lg:grid-cols-[1.2fr_1fr]">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-100">
-                Not in our shop? No problem
+                <T k="home.ownEyebrow" />
               </p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                Try on anything you already own.
+                <T k="home.ownTitle" />
               </h2>
               <p className="mt-3 max-w-lg leading-relaxed text-white">
-                Snap a photo of a jacket, a dress, a vintage find — upload it in the fitting room and
-                see it on you in seconds. The shop is a starting point, not a limit.
+                <T k="home.ownBody" />
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <a
                   href="#own-garment"
                   className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-orange-100 active:scale-[0.98]"
                 >
-                  Try your own garment →
+                  <T k="home.ownCta" />
                 </a>
                 <a
                   href="#studio"
                   className="rounded-full px-6 py-3 text-sm font-semibold text-white ring-1 ring-white/50 transition hover:bg-white/10 active:scale-[0.98]"
                 >
-                  Open the fitting room
+                  <T k="home.ownCtaStudio" />
                 </a>
               </div>
             </div>
             <ol className="space-y-3">
-              {[
-                { n: "1", text: "Photograph the garment flat, in good light" },
-                { n: "2", text: "Upload it in step 2 of the fitting room" },
-                { n: "3", text: "See it on you — then decide" },
-              ].map((s) => (
+              {(
+                [
+                  { n: "1", k: "home.ownStep1" },
+                  { n: "2", k: "home.ownStep2" },
+                  { n: "3", k: "home.ownStep3" },
+                ] as const
+              ).map((s) => (
                 <li
                   key={s.n}
                   className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3.5 ring-1 ring-white/15"
@@ -200,7 +201,7 @@ export default function Home() {
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-accent">
                     {s.n}
                   </span>
-                  <span className="text-sm font-medium text-white">{s.text}</span>
+                  <span className="text-sm font-medium text-white"><T k={s.k} /></span>
                 </li>
               ))}
             </ol>
@@ -211,35 +212,25 @@ export default function Home() {
       {/* How it works */}
       <section className="border-y border-ink/10 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">How it works</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><T k="home.howTitle" /></h2>
           <div className="mt-8 grid gap-6 sm:grid-cols-3">
-            {[
-              {
-                n: "01",
-                title: "Upload your photo",
-                body: "One full-length, front-facing photo. It goes straight to the try-on service — we never store it.",
-              },
-              {
-                n: "02",
-                title: "Pick a garment",
-                body: "Anything in the shop, or upload a photo of a piece you already own. The AI reads the cut, fabric and fit.",
-              },
-              {
-                n: "03",
-                title: "See it on you",
-                body: "A realistic image of you wearing it, in about 30 seconds — with a size recommendation so it fits first time.",
-              },
-            ].map((s) => (
+            {(
+              [
+                { n: "01", title: "home.how1Title", body: "home.how1Body" },
+                { n: "02", title: "home.how2Title", body: "home.how2Body" },
+                { n: "03", title: "home.how3Title", body: "home.how3Body" },
+              ] as const
+            ).map((s) => (
               <div key={s.n} className="rounded-3xl bg-cream p-6 ring-1 ring-ink/10">
                 <p className="text-sm font-bold text-accent">{s.n}</p>
-                <h3 className="mt-2 font-semibold text-ink">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink/65">{s.body}</p>
+                <h3 className="mt-2 font-semibold text-ink"><T k={s.title} /></h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink/65"><T k={s.body} /></p>
               </div>
             ))}
           </div>
           <p className="mt-6">
             <Link href="/about" className="text-sm font-semibold text-accent hover:underline">
-              Learn more about how we built it →
+              <T k="home.howMore" />
             </Link>
           </p>
         </div>
@@ -249,11 +240,11 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Featured styles</h2>
-            <p className="mt-1 text-ink/65">Top-rated by shoppers. Every product page has its own fitting room.</p>
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><T k="home.featuredTitle" /></h2>
+            <p className="mt-1 text-ink/65"><T k="home.featuredSub" /></p>
           </div>
           <Link href="/shop" className="shrink-0 text-sm font-semibold text-accent hover:underline">
-            View all →
+            <T k="home.viewAll" />
           </Link>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
@@ -267,18 +258,18 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Trending now</h2>
-            <p className="mt-1 text-ink/65">The pieces TikTok can&apos;t stop wearing this week.</p>
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><T k="home.trendingTitle" /></h2>
+            <p className="mt-1 text-ink/65"><T k="home.trendingSub" /></p>
           </div>
           <Link href="/shop" className="shrink-0 text-sm font-semibold text-accent hover:underline">
-            View all →
+            <T k="home.viewAll" />
           </Link>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
           {trending.map(({ product, reviews }) => (
             <div key={product.id} className="flex flex-col">
               <span className="mb-2 inline-flex w-fit max-w-full items-center rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent ring-1 ring-accent/20">
-                Trending on TikTok · {reviews} reviews
+                <T k="home.trendingBadge" vars={{ count: reviews }} />
               </span>
               <ProductCard product={product} />
             </div>
@@ -288,8 +279,8 @@ export default function Home() {
 
       {/* Shop by occasion */}
       <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Shop by occasion</h2>
-        <p className="mt-1 text-ink/65">Not sure where to start? Pick the moment — we&apos;ll pick the pieces.</p>
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><T k="home.occasionTitle" /></h2>
+        <p className="mt-1 text-ink/65"><T k="home.occasionSub" /></p>
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {OCCASIONS.map((o) => (
             <Link
@@ -318,17 +309,18 @@ export default function Home() {
       {/* Style Finder teaser */}
       <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6" aria-labelledby="style-finder-teaser">
         <div className="rounded-[2rem] bg-white p-8 ring-1 ring-ink/10 sm:p-10">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">New · Style Finder</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent"><T k="home.styleFinderEyebrow" /></p>
           <h2
             id="style-finder-teaser"
             className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
           >
-            What should I wear?
+            <T k="home.styleFinderTitle" />
           </h2>
           <p className="mt-2 max-w-2xl leading-relaxed text-ink/65">
-            Pick an occasion and the weather you&apos;re dressing for — Cold, Mild or Warm, your pick, not a
-            forecast. We match {LOOKS.length} styled looks and {PRODUCTS.length} pieces by their real category
-            and fabric, ready to try on.
+            <T
+              k="home.styleFinderBody"
+              vars={{ looks: LOOKS.length, pieces: PRODUCTS.length }}
+            />
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             {OCCASIONS.map((o) => (
@@ -345,7 +337,7 @@ export default function Home() {
             href="/style-finder"
             className="mt-6 inline-block rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
           >
-            Open the Style Finder →
+            <T k="home.styleFinderCta" />
           </Link>
         </div>
       </section>
@@ -367,18 +359,17 @@ export default function Home() {
             </div>
             <div className="flex flex-col justify-center p-8 sm:p-12">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-300">
-                Shoppable lookbook
+                <T k="home.lookbookEyebrow" />
               </p>
-              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight">Outfits, not just items.</h2>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight"><T k="home.lookbookTitle" /></h2>
               <p className="mt-3 leading-relaxed text-white/70">
-                Every look is a complete outfit you can try on piece by piece — then buy the whole
-                thing in one tap. Styled by our (human) team, fitted by AI.
+                <T k="home.lookbookBody" />
               </p>
               <Link
                 href="/lookbook"
                 className="mt-6 w-fit rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-orange-100"
               >
-                Explore the lookbook →
+                <T k="home.lookbookCta" />
               </Link>
             </div>
           </div>

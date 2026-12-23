@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useWishlist } from "@/lib/wishlist";
+import { useLanguage } from "@/lib/i18n";
 
 /** Heart toggle — used on product cards and product pages. */
 export function WishlistButton({
@@ -38,12 +39,13 @@ export function WishlistButton({
 /** Header nav link with saved-count badge. */
 export function WishlistNavLink() {
   const { count } = useWishlist();
+  const { t } = useLanguage();
   return (
     <Link
       href="/wishlist"
       className="relative shrink-0 whitespace-nowrap rounded-full px-2 py-1.5 hover:bg-ink/5 sm:px-3"
     >
-      Wishlist
+      {t("nav.wishlist")}
       {count > 0 && (
         <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-white">
           {count}

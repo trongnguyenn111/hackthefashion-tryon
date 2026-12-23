@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/lib/i18n";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -17,6 +18,7 @@ interface BeforeInstallPromptEvent extends Event {
  * images, or the image optimizer, so user photos/results stay uncached.
  */
 export default function PwaStatus() {
+  const { t } = useLanguage();
   const [offline, setOffline] = useState(false);
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -67,12 +69,8 @@ export default function PwaStatus() {
         role="status"
         className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-lg sm:inset-x-6"
       >
-        <p className="font-semibold">You&apos;re offline.</p>
-        <p className="mt-0.5 text-white/80">
-          Pages you visited can reopen from the cached catalogue shell
-          (product photos may be missing). AI try-on needs an internet
-          connection — your photos are never cached.
-        </p>
+        <p className="font-semibold">{t("pwa.offlineTitle")}</p>
+        <p className="mt-0.5 text-white/80">{t("pwa.offlineBody")}</p>
       </div>
     );
   }
@@ -81,21 +79,19 @@ export default function PwaStatus() {
     return (
       <div className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-lg sm:inset-x-6">
         <p className="min-w-0 flex-1">
-          <span className="font-semibold">Install Velvet &amp; Thread</span>{" "}
-          <span className="text-white/80">
-            for an offline catalogue shell. AI try-on still needs internet.
-          </span>
+          <span className="font-semibold">{t("pwa.installTitle")}</span>{" "}
+          <span className="text-white/80">{t("pwa.installBody")}</span>
         </p>
         <button
           type="button"
           onClick={install}
           className="shrink-0 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 active:scale-95"
         >
-          Install
+          {t("pwa.install")}
         </button>
         <button
           type="button"
-          aria-label="Dismiss install prompt"
+          aria-label={t("pwa.dismissInstall")}
           onClick={() => setInstallDismissed(true)}
           className="shrink-0 rounded-full px-2 py-2 text-white/70 transition hover:text-white"
         >

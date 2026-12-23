@@ -922,3 +922,64 @@ Local production server (`next start -p 3132`, no key, stopped afterwards):
 - Pre-existing dirty files (`RESOURCES.md`,
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
+
+### TryOn r13 — Vietnamese / English main-interface language (Dec 24, 2026, Muse Spark)
+
+No commit / push / deploy in this pass; no Clothsy call, no credit spent.
+No catalogue data was added or changed.
+
+#### What changed
+- **`lib/i18n.tsx` (new):** typed message catalogue — English is the source
+  (105 keys), Vietnamese is `Partial` by design (105/105 translated for the
+  covered scope). **Explicit fallback chain:** chosen language → English
+  source → the key itself (visible gap, never blank), with a once-per-key
+  dev `console.warn`. `{name}` interpolation leaves unknown placeholders
+  untouched. External-store provider (same pattern as ThemeToggle): choice
+  persists in `localStorage` (`vt-lang`), syncs across tabs via the
+  `storage` event, defaults to Vietnamese only when the browser language
+  is Vietnamese; the server renders English and React re-reads the real
+  snapshot after hydration. `useLanguage()` for client components, `<T>`
+  leaf for server-rendered spots.
+- **`components/LanguageToggle.tsx` (new):** VI/EN segmented header toggle,
+  44px targets, `aria-pressed`, group labelled in the active language.
+- **Translated scope ("main UI"):** skip link, header (badge, nav,
+  My Try-Ons/Wishlist/Cart with count aria-labels incl. singular/plural,
+  theme toggle, live/demo badge), footer (incl. the full privacy paragraph),
+  home page (hero, stats, studio heading, own-garment panel, how-it-works,
+  featured/trending/occasion/style-finder/lookbook teasers, recently
+  viewed), PWA offline/install banner, back-to-top.
+- **Not translated yet — stays English by the stated fallback:** try-on
+  studio internals, all other pages, catalogue data (product/occasion
+  names, blurbs), image alt text, SEO metadata/JSON-LD, share cards and
+  API messages. The footer carries a language note saying exactly this in
+  both languages.
+- **`app/layout.tsx`:** `LanguageProvider` wraps skip link/header/main/
+  footer; pre-paint script also sets `<html lang>` from `vt-lang` /
+  browser language; font subsets widened for Vietnamese diacritics
+  (Geist/Geist Mono `latin-ext`, Playfair Display `vietnamese`).
+
+#### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| Coverage + fallback unit check | `npx tsc lib/i18n.tsx` to /tmp, then node against the compiled module | en 105 keys, vi 105 keys, 0 missing; interpolation `Mở giỏ hàng, 3 món`; deleting a vi entry falls back to `Shop` with a dev warning; unknown key renders the key; unknown placeholder kept | — |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `15.9s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `6.7s` |
+| Production build | `npm run build` (Next.js 16.5.0, no `CLOTHSY_API_KEY`) | Pass — all routes prerendered, Vietnamese font subsets accepted | `20.5s` |
+
+Local production server (`next start -p 3133`, no key, stopped afterwards):
+- `/` → `200` (281,190B, SSR English as designed: `lang="en"`, skip link,
+  VI/EN toggle, footer fallback note, `vt-lang` pre-paint script);
+  `/shop` → `200` (30,173B); `/faq` → `200` (80,190B).
+- Vietnamese strings present in the client bundle (grep `.next/static/chunks/`:
+  `Cửa hàng`, `Mặc thử trên`).
+- `/api/tryon` → `200` (`{"mode":"mock","hasKey":false}`, no credit).
+
+#### Not yet measured
+- **Real browser tap-through** (toggling VI/EN, persistence across reload,
+  cross-tab sync, Vietnamese rendering/diacritics on iPhone Safari) was not
+  run in this environment — verified by unit check + build + curl + bundle
+  grep only. A visual pass on a real device is still owed.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+- Pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.
