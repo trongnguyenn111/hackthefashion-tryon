@@ -5,7 +5,9 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import BeforeAfter from "@/components/BeforeAfter";
 import TryOnCompareModal from "@/components/TryOnCompareModal";
-import { PRODUCTS, SAMPLE_PEOPLE, type Product } from "@/lib/products";
+import { PRODUCTS, SAMPLE_PEOPLE, getProduct, type Product } from "@/lib/products";
+import ProductSource from "@/components/ProductSource";
+import { resolveProductSource, visualizationDisclaimer } from "@/lib/productSource";
 import { formatPrice } from "@/lib/formatPrice";
 import { getStoredSamplePhoto, setStoredSamplePhoto, clearStoredSamplePhoto } from "@/lib/personPhoto";
 import SizePills from "@/components/SizePills";
@@ -36,6 +38,15 @@ const PROGRESS_STEPS = [
 
 /** Live try-on checklist shown while polling. */
 const LIVE_STEPS = ["Photo uploaded", "Try-on accepted by Clothsy", "AI is generating your look", "Result ready"];
+
+/**
+ * One-tap guided demo (TryOn r2): a stock sample photo + one real catalogue
+ * garment that carries a verified original-listing URL, composited entirely
+ * in the browser as a clearly labelled SIMULATED preview. It never calls
+ * /api/tryon or Clothsy and spends no credit, in live mode too.
+ */
+const GUIDED_DEMO_PERSON = SAMPLE_PEOPLE[1]; // Sample — Maya (Pexels, full-length)
+const GUIDED_DEMO_PRODUCT = getProduct("lomon-sherpa-fleece-vest");
 
 const POLL_INTERVAL_MS = 3_000; // how often the browser checks GET /api/tryon?id=…
 const MAX_POLL_MS = 150_000; // stop auto-polling after ~2½ minutes
@@ -679,6 +690,52 @@ export default function TryOnStudio({
     setStoredSamplePhoto(url);
   }
 
+  /**
+   * Guided demo: sample photo + real catalogue garment → SIMULATED result in
+   * one tap. Client-only by design — no fetch to /api/tryon, no Clothsy
+   * call, no credit, no consent checkbox (no shopper photo is processed).
+   * Reuses the mock-result effect, so the composite, SIMULATED labelling and
+   * My Try-Ons history entry (with the stable productId) behave exactly like
+   * a demo-mode try-on.
+   */
+  function runGuidedDemo() {
+    if (!GUIDED_DEMO_PRODUCT || busy) return;
+    const product = GUIDED_DEMO_PRODUCT;
+    activeRunIdRef.current += 1;
+    pendingGarmentRef.current = product;
+    startedAtRef.current = Date.now();
+    setPersonFile(null);
+    setPersonPreview(GUIDED_DEMO_PERSON.url);
+    setPersonSampleUrl(GUIDED_DEMO_PERSON.url);
+    setStoredSamplePhoto(GUIDED_DEMO_PERSON.url);
+    setGarment(product);
+    setSizeChoice(null);
+    setGarmentFile(null);
+    setGarmentPreview(null);
+    setElapsedSec(0);
+    setStep(0);
+    setError(null);
+    setPollNote(null);
+    setSimulatedUrl(null);
+    setSimulatedFailed(false);
+    setShareNote(null);
+    setHistorySaveStatus("saving");
+    setCompareOpen(false);
+    setPendingId(null);
+    setResult({
+      ok: true,
+      mode: "mock",
+      resultUrl: GUIDED_DEMO_PERSON.url,
+      garmentImageUrl: product.image,
+      title: product.name,
+      message:
+        "Guided demo — SIMULATED preview built in your browser from a sample photo. No photo was uploaded and Clothsy was not called.",
+    });
+    setResultSeq((n) => n + 1);
+    setPhase("done");
+    focusResult();
+  }
+
   async function runTryOn() {
     if (!personFile && !personSampleUrl) {
       setError("Please upload your photo or pick a sample photo first.");
@@ -930,6 +987,30 @@ export default function TryOnStudio({
       {mode === "live" && (
         <div className="mb-6 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
           <strong>Live mode.</strong> Connected to the Clothsy AI try-on API — results are real AI images.
+        </div>
+      )}
+
+      {/* One-tap guided demo — home studio only (not on a product/look page,
+          where it would swap the garment the shopper came for). */}
+      {!preselected && !look && GUIDED_DEMO_PRODUCT && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 ring-1 ring-ink/10">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">New here? Try the guided demo</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink/60">
+              One tap runs {GUIDED_DEMO_PERSON.label} with the real catalogue piece{" "}
+              {GUIDED_DEMO_PRODUCT.name} ({formatPrice(GUIDED_DEMO_PRODUCT.price)}) to a clearly
+              labelled <strong>SIMULATED</strong> result — built in your browser, no upload and no
+              Clothsy credit.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={runGuidedDemo}
+            disabled={busy}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-white transition hover:bg-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            ▶ Run guided demo (SIMULATED)
+          </button>
         </div>
       )}
 
@@ -1358,6 +1439,13 @@ export default function TryOnStudio({
                 <div className="border-t border-ink/10 bg-white p-4">
                   <p className="text-sm font-semibold text-ink">{result.title}</p>
                   <p className="mt-0.5 text-xs text-ink/60">{result.message}</p>
+                  <ProductSource
+                    source={resolveProductSource(garment?.id ?? null, result.title)}
+                    className="mt-1.5"
+                  />
+                  <p className="mt-1 text-xs font-medium text-ink/55">
+                    {visualizationDisclaimer(result.mode === "mock" ? "mock" : "live")}
+                  </p>
                   <div
                     role="status"
                     aria-live="polite"
@@ -1599,8 +1687,10 @@ export default function TryOnStudio({
                 ? { text: "SIMULATED PREVIEW — NOT AI", className: "bg-amber-400 text-amber-950" }
                 : { text: "AI-GENERATED TRY-ON", className: "bg-emerald-500 text-white" },
             productHref: garment ? `/product/${encodeURIComponent(garment.id)}` : null,
+            source: resolveProductSource(garment?.id ?? null, result.title),
           }}
           defaultView="side-by-side"
+          disclaimer={visualizationDisclaimer(result.mode === "mock" ? "mock" : "live")}
         />
       )}
     </div>

@@ -16,6 +16,8 @@ and fit guidance that cuts returns.
 | AI virtual try-on — upload your photo + pick any garment (or upload your own garment photo) | Home Studio (`/`), every product page |
 | **My Try-Ons** — local on-device try-on history (`localStorage`, max 24 entries, quota-safe compact derived result thumbnails, cautious 24 h live-link expiry & dead-link pruning, enlarge, download, delete / clear all) | `/my-tryons`, linked from header & Studio results |
 | **Side-by-side & slider comparison** — compare any 2 saved try-ons side by side or with a slider, plus enlarged before/after comparison against your original photo in the Studio | `/my-tryons`, Studio result modal |
+| **Compare-to-shop** — every result in My Try-Ons, the enlarge lightbox, the compare modal (side-by-side + slider) and the Studio shows the garment name resolved from the real catalogue by stable `productId`, plus **View original listing** only where the catalogue carries a verified `shopUrl` (6 of 31 pieces); otherwise **Source unavailable** — never a guessed link, and the internal product page is never passed off as the original listing. Results carry the label *"AI visualization, not a fit or size recommendation"* (simulated previews: *"Simulated visualization — not AI, and not a fit or size recommendation"*) | `/my-tryons`, Studio results |
+| **One-tap guided demo** — sample photo (Maya) + a real catalogue piece (LOMON Fuzzy Sherpa Fleece Vest) run to a clearly labelled **SIMULATED** result in one tap, composited entirely in the browser: no upload, no `/api/tryon` call, no Clothsy credit — in live mode too | Home Studio (`/`) |
 | **Privacy-safe sharing** — Web Share API with clipboard fallback; shares only the result/product link + garment name (never the shopper's original photo; demo mode explicitly labelled simulated) | Studio results, `/my-tryons` |
 | Product-page try-on with the item pre-selected | `/product/[id]` |
 | Size & fit recommender (height / weight / usual size → recommended size from the product's own size run + honest estimated-fit label + size chart) | Product pages |
@@ -117,6 +119,10 @@ npm run lint    # eslint
   and are loaded through this app's server (Next.js Image Optimizer) when viewed in the browser.
 - Every try-on result is labelled on screen as **AI-generated** (live mode) or **SIMULATED — NOT
   AI** (demo mode), including in history cards, comparisons, and shared messages.
+- Try-on results are a visualization only — *"AI visualization, not a fit or size
+  recommendation"* — and original-listing links are shown only where the catalogue carries a
+  verified listing URL for that exact `productId`; otherwise the UI says **Source unavailable**
+  rather than guessing.
 
 ## Submission checklist (Devpost)
 

@@ -57,3 +57,66 @@ Short summary of what changed this week ahead of **HackTheFashion Global'26** (s
 - **Interactive browser verification of `TryOnStudio` save banner transitions & blocked `localStorage`:** Visually confirming the `Saving…` → `Saved` transition during mock compositing and simulating `QuotaExceededError` / Safari private-mode blocked storage in a real browser was not run interactively here (only verified via TypeScript/build + pure-helper assertions).
 - **Real physical iPhone / iOS Safari (390px viewport):** touch drag on slider, Web Share API sheet on iOS, `localStorage` quota behavior in Safari private mode, and visual check at 390px width were not run on a physical device.
 - **Live Clothsy API try-on (spending 1 real credit):** intentionally not invoked during this pass to preserve credits; real Clothsy response CORS headers for thumbnail caching, Next.js Image Optimizer rendering of live Clothsy URLs, and late manual `Check status` expiry behavior still need one end-to-end live check once verified with a live key.
+
+---
+
+## TryOn r2 — Compare-to-Shop + One-Tap Guided Demo (Dec 24, 2026 — Muse Spark)
+
+Written by **Muse Spark** (Gemini Neon + Claude Antigravity were both out of quota for
+this round), following the Opus 5.5 Arena review. No commit / push / deploy in this pass.
+
+### What changed
+- **Compare-to-shop source resolution (`lib/productSource.ts`, new; `components/ProductSource.tsx`, new):**
+  a result's stable `productId` is resolved against the real catalogue (`lib/products.ts`,
+  untouched). The garment name (and price/brand in My Try-Ons) come from the catalogue when it
+  resolves. **View original listing ↗** links only to a verified catalogue `shopUrl`
+  (https-validated, no embedded credentials) — currently **6 of 31** catalogue pieces carry one.
+  Custom garments, unknown/stale productIds, and catalogue pieces without a verified listing
+  show **Source unavailable**; no listing URL is ever guessed, and the internal `/product/…`
+  page is never presented as the original listing (it stays a separate "View product" link,
+  now only rendered when the productId actually resolves — previously a stale id linked to a
+  404). Sharing likewise only includes a product link when the productId resolves.
+- **Where it shows:** every My Try-Ons card, the enlarge lightbox, the compare modal in both
+  **Side by side** and **Slider** modes (slider panes previously had no product link at all),
+  and the Studio result panel. Non-result panes (the shopper's original photo) show no source row.
+- **Honest label:** *"AI visualization, not a fit or size recommendation."* on My Try-Ons, the
+  lightbox, the compare modal footer and Studio results; simulated results read *"Simulated
+  visualization — not AI, and not a fit or size recommendation."* The compare-modal description
+  no longer invites inspecting "fit".
+- **One-tap guided demo (`components/TryOnStudio.tsx`, home studio only):** "▶ Run guided demo
+  (SIMULATED)" runs the Maya sample photo + the real catalogue LOMON Fuzzy Sherpa Fleece Vest
+  ($32.99, verified Amazon listing in the catalogue) straight to a SIMULATED result, reusing the
+  existing mock-composite + history-save path (so it lands in My Try-Ons with its stable
+  productId and a working original-listing link). It is client-only: **no `/api/tryon` fetch, no
+  Clothsy call, no credit, no consent checkbox** (no shopper photo is processed), in live mode
+  too. Disabled while a live try-on is working/pending/timing out so it can never orphan a
+  paid run. Hidden on product/look pages where it would swap the garment the shopper came for.
+- **Unchanged:** `lib/products.ts` (no synthetic products/prices/images), `lib/clothsy.ts`,
+  `app/api/tryon/route.ts`; pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`, `arbiter-prep-20261217/`)
+  untouched; no live Clothsy credit spent.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `14.4s` |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `15.5s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack) | Pass — 47/47 static pages | `25.4s` (compile `4.9s`, TS `7.1s`, static gen `9.0s`) |
+| Resolver assertions | Compiled `lib/productSource.ts` + `lib/products.ts` to `/tmp`, ran Node assertions | Pass (79 assertions: all 31 products — 6 with `shopUrl` link to exactly that URL, 25 without resolve to `null` listing; unknown id / custom garment → no listing, no product href, recorded-name fallback; disclaimers exact) | `<5s` |
+| Demo image CORS | `curl -I -H "Origin: …"` on Maya sample (Pexels) + LOMON garment (Amazon CDN) | Both `200 image/jpeg`, `Access-Control-Allow-Origin: *` — canvas composite can read both | — |
+
+Local production server (`CLOTHSY_API_KEY=` empty, port 3107) HTTP checks:
+- `/` → `HTTP 200` (`198,320 bytes`, `0.007s`) — SSR HTML contains the guided-demo button, the
+  LOMON piece name and the "no Clothsy credit" copy
+- `/my-tryons` → `HTTP 200` (`25,004 bytes`, `0.021s`) — SSR HTML contains the
+  "AI visualization, not a fit or size recommendation" label
+- `/product/lomon-sherpa-fleece-vest` → `HTTP 200` (`65,610 bytes`, `0.023s`)
+- `/api/tryon` → `HTTP 200` (`30 bytes`, `0.084s`, body `{"mode":"mock","hasKey":false}`)
+
+### Not yet measured
+- **Real physical iPhone / iOS Safari:** guided-demo tap → composite → My Try-Ons entry, and
+  source-row layout at 390px, were not run on a physical device.
+- **Interactive browser click-through** of the guided demo and compare-modal source rows was
+  not run in this environment (verified by build + SSR HTML + resolver assertions + CORS
+  headers only).
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.

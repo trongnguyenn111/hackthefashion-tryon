@@ -17,6 +17,12 @@ import {
 import { shareTryOnResult } from "@/lib/shareTryOn";
 import { formatPrice } from "@/lib/formatPrice";
 import { useModalA11y } from "@/lib/useModalA11y";
+import ProductSource from "@/components/ProductSource";
+import {
+  AI_VISUALIZATION_DISCLAIMER,
+  resolveProductSource,
+  visualizationDisclaimer,
+} from "@/lib/productSource";
 
 type ModeFilter = "all" | "live" | "mock";
 
@@ -53,22 +59,29 @@ function modeBadgeFor(item: TryOnHistoryItem): { text: string; className: string
 function toComparePane(item: TryOnHistoryItem, label: string, now: number): ComparePane {
   const src = getDisplayImageSrc(item, now);
   const expiry = formatExpiryStatus(item, now);
-  const pricePart = item.productPrice !== null ? formatPrice(item.productPrice) : "Custom garment";
+  // Compare-to-shop: resolve the stable productId against the real
+  // catalogue. Name/price come from the catalogue when it resolves; the
+  // original-listing link exists only where the catalogue carries a
+  // verified shopUrl — otherwise the pane shows "Source unavailable".
+  const source = resolveProductSource(item.productId, item.productName);
+  const price = source.product ? source.product.price : item.productPrice;
+  const pricePart = price !== null ? formatPrice(price) : "Custom garment";
   return {
     label,
-    title: item.productName,
+    title: source.name,
     subtitle: `${pricePart} · ${formatTimestamp(item.createdAt)}`,
     imageSrc: src,
     imageAlt:
       item.mode === "live"
-        ? `AI-generated try-on of ${item.productName}`
-        : `Simulated preview of ${item.productName} (not a real AI try-on)`,
+        ? `AI-generated try-on of ${source.name}`
+        : `Simulated preview of ${source.name} (not a real AI try-on)`,
     fallbackText: expiry.expired
       ? "The 24-hour live link has expired and no local thumbnail was cached."
       : "No preview thumbnail was saved for this try-on.",
     badge: modeBadgeFor(item),
     statusNote: expiry.label,
-    productHref: item.productId ? `/product/${encodeURIComponent(item.productId)}` : null,
+    productHref: source.productHref,
+    source,
   };
 }
 
@@ -191,10 +204,11 @@ export default function MyTryOnsClient() {
 
   async function handleShare(item: TryOnHistoryItem) {
     const expired = currentNow > 0 ? isLiveResultExpired(item, currentNow) : isLiveResultExpired(item);
+    const shareSource = resolveProductSource(item.productId, item.productName);
     const outcome = await shareTryOnResult({
       mode: item.mode,
-      productName: item.productName,
-      productId: item.productId,
+      productName: shareSource.name,
+      productId: shareSource.product ? item.productId : null,
       liveResultUrl: item.resultUrl,
       expired,
     });
@@ -234,6 +248,9 @@ export default function MyTryOnsClient() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/65 sm:text-base">
             Review your recent virtual try-ons, enlarge details, download or share result links, and
             compare any two looks side by side.
+          </p>
+          <p className="mt-1.5 text-xs font-medium text-ink/55">
+            {AI_VISUALIZATION_DISCLAIMER} Simulated previews are labelled SIMULATED — NOT AI.
           </p>
         </div>
 
@@ -462,6 +479,9 @@ export default function MyTryOnsClient() {
                 const liveLinkUnavailable =
                   item.mode === "live" && (expiry.expired || !item.resultUrl);
                 const badge = modeBadgeFor(item);
+                const source = resolveProductSource(item.productId, item.productName);
+                const displayPrice = source.product ? source.product.price : item.productPrice;
+                const displayBrand = source.product ? source.product.brand : item.productBrand;
                 const selectedIdx = validSelectedItems.findIndex((s) => s.id === item.id);
                 const isSelected = validSelectedIdSet.has(item.id);
                 const feedback = shareFeedback[item.id];
@@ -550,23 +570,24 @@ export default function MyTryOnsClient() {
                     <div className="flex flex-1 flex-col p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          {item.productId ? (
+                          {source.productHref ? (
                             <Link
-                              href={`/product/${encodeURIComponent(item.productId)}`}
+                              href={source.productHref}
                               className="line-clamp-2 text-sm font-semibold text-ink hover:text-accent"
                             >
-                              {item.productName}
+                              {source.name}
                             </Link>
                           ) : (
                             <p className="line-clamp-2 text-sm font-semibold text-ink">
-                              {item.productName}
+                              {source.name}
                             </p>
                           )}
                           <p className="mt-0.5 text-xs text-ink/60">
-                            {item.productPrice !== null
-                              ? `${formatPrice(item.productPrice)}${item.productBrand ? ` · ${item.productBrand}` : ""}`
+                            {displayPrice !== null
+                              ? `${formatPrice(displayPrice)}${displayBrand ? ` · ${displayBrand}` : ""}`
                               : "Your uploaded garment"}
                           </p>
+                          <ProductSource source={source} className="mt-1" />
                         </div>
                       </div>
 
@@ -641,7 +662,7 @@ export default function MyTryOnsClient() {
                           </a>
                         ) : (
                           <Link
-                            href={item.productId ? `/product/${encodeURIComponent(item.productId)}` : "/#studio"}
+                            href={source.productHref ?? "/#studio"}
                             className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-3 text-xs font-semibold text-white transition hover:bg-accent"
                           >
                             Try again →
@@ -723,6 +744,10 @@ export default function MyTryOnsClient() {
         const liveLinkUnavailable =
           enlargedItem.mode === "live" && (expiry.expired || !enlargedItem.resultUrl);
         const badge = modeBadgeFor(enlargedItem);
+        const enlargedSource = resolveProductSource(
+          enlargedItem.productId,
+          enlargedItem.productName,
+        );
         const canCompareGarment = Boolean(enlargedItem.garmentImageUrl && displaySrc);
         const feedback = shareFeedback[enlargedItem.id];
 
@@ -748,8 +773,12 @@ export default function MyTryOnsClient() {
                     {badge.text}
                   </span>
                   <h2 id={lightboxTitleId} className="mt-1.5 font-display text-lg font-semibold text-ink sm:text-2xl">
-                    {enlargedItem.productName}
+                    {enlargedSource.name}
                   </h2>
+                  <ProductSource source={enlargedSource} className="mt-1" />
+                  <p className="mt-1 text-xs font-medium text-ink/55">
+                    {visualizationDisclaimer(enlargedItem.mode)}
+                  </p>
                   <p className="mt-0.5 text-xs text-ink/60">
                     {formatTimestamp(enlargedItem.createdAt)} · {expiry.label}
                   </p>
@@ -883,9 +912,9 @@ export default function MyTryOnsClient() {
                     {liveLinkUnavailable ? "Link expired" : "Share link"}
                   </button>
 
-                  {enlargedItem.productId && (
+                  {enlargedSource.productHref && (
                     <Link
-                      href={`/product/${encodeURIComponent(enlargedItem.productId)}`}
+                      href={enlargedSource.productHref}
                       onClick={closeLightbox}
                       className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink"
                     >
@@ -914,11 +943,16 @@ export default function MyTryOnsClient() {
           open={compareOpen}
           onClose={() => setCompareOpen(false)}
           heading="Compare two try-ons"
-          description="View side by side or switch to Slider mode to inspect fit and styling."
+          description="View side by side or switch to Slider mode to inspect styling, then open the original listing to shop."
           left={toComparePane(comparePair[0], "Look A", currentNow)}
           right={toComparePane(comparePair[1], "Look B", currentNow)}
           defaultView="side-by-side"
           allowSwap
+          disclaimer={
+            comparePair.some((i) => i.mode === "mock")
+              ? "Visualization only — simulated previews are not AI. Not a fit or size recommendation."
+              : AI_VISUALIZATION_DISCLAIMER
+          }
         />
       )}
     </div>

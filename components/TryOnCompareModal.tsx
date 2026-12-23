@@ -6,6 +6,8 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import BeforeAfter from "@/components/BeforeAfter";
 import { useModalA11y } from "@/lib/useModalA11y";
+import ProductSource from "@/components/ProductSource";
+import type { ProductSource as ProductSourceData } from "@/lib/productSource";
 
 export interface ComparePane {
   label: string;
@@ -17,6 +19,12 @@ export interface ComparePane {
   badge?: { text: string; className: string } | null;
   statusNote?: string | null;
   productHref?: string | null;
+  /**
+   * Compare-to-shop source for a try-on result pane: garment name plus the
+   * verified original-listing URL (or null → "Source unavailable"). Omit
+   * entirely for non-result panes (e.g. the shopper's original photo).
+   */
+  source?: Pick<ProductSourceData, "name" | "originalListingUrl"> | null;
 }
 
 interface TryOnCompareModalProps {
@@ -30,6 +38,8 @@ interface TryOnCompareModalProps {
   defaultView?: "side-by-side" | "slider";
   /** Allow swapping left and right panes (e.g. when comparing 2 try-ons). */
   allowSwap?: boolean;
+  /** Honest visualization label shown under the comparison. */
+  disclaimer?: string;
 }
 
 /**
@@ -46,6 +56,7 @@ export default function TryOnCompareModal({
   right,
   defaultView = "side-by-side",
   allowSwap = false,
+  disclaimer,
 }: TryOnCompareModalProps) {
   const titleId = useId();
   const [view, setView] = useState<"side-by-side" | "slider">(defaultView);
@@ -190,6 +201,16 @@ export default function TryOnCompareModal({
                     <p className="mt-0.5 font-semibold text-ink">{pane.title}</p>
                     {pane.subtitle && <p className="mt-0.5 text-ink/60">{pane.subtitle}</p>}
                     {pane.statusNote && <p className="mt-1 text-[11px] text-ink/55">{pane.statusNote}</p>}
+                    {pane.source && <ProductSource source={pane.source} className="mt-1.5" />}
+                    {pane.productHref && (
+                      <Link
+                        href={pane.productHref}
+                        onClick={onClose}
+                        className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink"
+                      >
+                        View product →
+                      </Link>
+                    )}
                   </div>
                 ))}
               </div>
@@ -236,6 +257,7 @@ export default function TryOnCompareModal({
                       {pane.statusNote && (
                         <p className="mt-1 text-[11px] text-ink/55">{pane.statusNote}</p>
                       )}
+                      {pane.source && <ProductSource source={pane.source} className="mt-1.5" />}
                     </div>
                     {pane.productHref && (
                       <Link
@@ -250,6 +272,9 @@ export default function TryOnCompareModal({
                 </figure>
               ))}
             </div>
+          )}
+          {disclaimer && (
+            <p className="mt-4 text-center text-xs font-medium text-ink/55">{disclaimer}</p>
           )}
         </div>
       </div>
