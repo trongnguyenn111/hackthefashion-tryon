@@ -90,6 +90,30 @@ has never been seen yet. If it differs, fix the parsers first.
 ~40 checks / minute (the studio uses ~20). Over a limit the route returns `429` with `Retry-After`,
 and the studio backs off accordingly.
 
+## SEO, social cards & structured data
+
+- Every main route has its own title, description, canonical URL, Open Graph
+  card and Twitter card, all built by one helper (`lib/seo.ts`
+  `pageMetadata`). Client-component pages (`/shop`, `/lookbook`, `/compare`,
+  `/wishlist`) carry their metadata in a sibling server `layout.tsx`; shop
+  and lookbook descriptions read their piece/look counts from the real
+  catalogue, so the numbers cannot drift.
+- Personal, `localStorage`-only pages (`/my-tryons`, `/compare`, `/wishlist`)
+  and the `/offline` fallback are `noindex` and excluded from
+  `sitemap.xml` — they are empty for a crawler — while their share cards
+  still work. The sitemap lists every indexable route: 9 static pages plus
+  one entry per catalogue product, with no `lastModified` stamp (there is
+  no per-route change time to report honestly).
+- Structured data stays truthful for a demo fitting room that sells
+  nothing: product JSON-LD carries name, photo, description, category and
+  brand only — **no `offers`/price/`InStock` claim and no
+  `aggregateRating`** (catalogue ratings come from retailer listings and
+  the written reviews are labelled samples, so neither is presented as
+  this site's own review data). Home carries `WebSite` (with a
+  `SearchAction` pointing at the real `/shop?q=` search) and
+  `Organization`; `/faq` carries `FAQPage` generated verbatim from the
+  questions and answers rendered on the page.
+
 ## Deploy (Vercel)
 
 1. Push this repo to GitHub.

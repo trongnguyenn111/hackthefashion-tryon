@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LOOKS, PRODUCTS } from "@/lib/products";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Our Story — Velvet & Thread",
   description:
     "Why we built Velvet & Thread: an AI virtual fitting room, SizeFit recommender, and shoppable lookbook created for HackTheFashion Global'26.",
-  openGraph: {
-    title: "Our Story — Velvet & Thread",
-    description:
-      "How Velvet & Thread pairs AI virtual try-on with practical size guidance to take the guesswork out of shopping online.",
-  },
-};
+  ogDescription:
+    "How Velvet & Thread pairs AI virtual try-on with practical size guidance to take the guesswork out of shopping online.",
+  path: "/about",
+});
 
 const HOW_IT_WORKS_STEPS = [
   {

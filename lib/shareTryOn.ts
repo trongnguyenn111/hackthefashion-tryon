@@ -1,6 +1,7 @@
 "use client";
 
 import { isSafeHttpsUrl, isSafeProductId } from "@/lib/tryOnHistory";
+import { SITE_URL } from "@/lib/seo";
 
 export type ShareOutcomeStatus = "shared" | "copied" | "cancelled" | "expired" | "unsupported";
 
@@ -69,7 +70,7 @@ export async function shareTryOnResult(input: ShareTryOnInput): Promise<ShareTry
   const origin =
     typeof window !== "undefined" && window.location?.origin
       ? window.location.origin
-      : "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app";
+      : SITE_URL;
 
   const isMock = input.mode === "mock";
   const shareUrl = isMock

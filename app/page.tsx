@@ -1,24 +1,44 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import TryOnStudio from "@/components/TryOnStudio";
 import ProductCard from "@/components/ProductCard";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import { getProduct, LOOKS, OCCASIONS, PRODUCTS, topRated, TRENDING } from "@/lib/products";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, pageMetadata } from "@/lib/seo";
 
-const BASE = "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app";
+export const metadata: Metadata = pageMetadata({
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
 
+// Honest structured data (TryOn r10): the SearchAction points at the real
+// shop search (app/shop/page.tsx reads ?q=); no ratings, reviews, prices
+// or sales figures are claimed for the site itself.
 const WEBSITE_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "Velvet & Thread",
-  url: BASE,
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE_URL}/shop?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
 };
 
 const ORGANIZATION_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "Velvet & Thread",
-  url: BASE,
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  logo: `${SITE_URL}/icons/icon-512.png`,
 };
 
 export default function Home() {

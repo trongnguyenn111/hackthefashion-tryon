@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import StyleFinder from "@/components/StyleFinder";
+import { pageMetadata } from "@/lib/seo";
 
 const TITLE = "Style Finder — pick an occasion & your weather · Velvet & Thread";
 const DESCRIPTION =
   "Choose an occasion (Party, Work, Weekend, Cozy Winter, Date Night) and the weather you're dressing for — Cold, Mild or Warm, your pick, not a forecast — and get looks and pieces from our demo catalogue to try on with AI.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/style-finder" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/style-finder" },
-};
+  path: "/style-finder",
+});
 
 export default function StyleFinderPage() {
   return (

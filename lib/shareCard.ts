@@ -1,6 +1,7 @@
 "use client";
 
 import { formatPrice } from "./formatPrice";
+import { SITE_URL } from "@/lib/seo";
 import { resolveProductSource, visualizationDisclaimer } from "./productSource";
 import { isSafeThumbnailDataUrl, type TryOnMode } from "./tryOnHistory";
 
@@ -101,7 +102,7 @@ export function buildShareCardModel(
     origin ??
     (typeof window !== "undefined" && window.location?.origin
       ? window.location.origin
-      : "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app");
+      : SITE_URL);
 
   let linkLabel: string;
   let linkUrl: string | null;

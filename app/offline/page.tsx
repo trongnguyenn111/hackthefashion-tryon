@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "You are offline · Velvet & Thread",
   description:
     "Velvet & Thread offline shell: pages you already visited can reopen from cache, but AI try-on needs an internet connection and your photos are never cached.",
+  path: "/offline",
   robots: { index: false, follow: false },
-};
+});
 
 /**
  * Offline fallback served by public/sw.js for navigations that were never

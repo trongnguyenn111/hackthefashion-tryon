@@ -4,6 +4,7 @@ import DemoChecklist, { type DemoStep } from "@/components/DemoChecklist";
 import { PRODUCTS, getProduct } from "@/lib/products";
 import { resolveProductSource } from "@/lib/productSource";
 import { formatPrice } from "@/lib/formatPrice";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * Judge demo checklist (TryOn r8): one page that walks a HackTheFashion
@@ -17,16 +18,14 @@ import { formatPrice } from "@/lib/formatPrice";
  * carries a verified https `shopUrl` (via resolveProductSource).
  */
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Judge Demo Checklist — Velvet & Thread",
   description:
-    "A step-by-step demo of Velvet & Thread for HackTheFashion judges: one-tap SIMULATED guided demo, real catalogue with verified source links, simulated outfit board, honest size guidance, shareable wishlist and offline shell — with AI vs simulated labelled honestly at every step.",
-  openGraph: {
-    title: "Judge Demo Checklist — Velvet & Thread",
-    description:
-      "Walk the whole fitting-room flow in order, with SIMULATED vs AI labelled honestly and every catalogue claim linked to its real source where one is verified.",
-  },
-};
+    "A step-by-step Velvet & Thread demo for HackTheFashion judges: guided SIMULATED demo, verified source links, outfit board, size guidance and offline shell — AI vs simulated labelled honestly.",
+  ogDescription:
+    "Walk the whole fitting-room flow in order, with SIMULATED vs AI labelled honestly and every catalogue claim linked to its real source where one is verified.",
+  path: "/demo",
+});
 
 export default function DemoPage() {
   const verified = PRODUCTS.filter((p) => resolveProductSource(p.id).originalListingUrl);

@@ -1,4 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata({
+  title: "404 · Off the rack — Velvet & Thread",
+  description:
+    "That page or garment could not be found. Head back to the Velvet & Thread fitting room or browse the current collection to try something on.",
+  robots: { index: false, follow: true },
+});
 
 export default function NotFound() {
   return (

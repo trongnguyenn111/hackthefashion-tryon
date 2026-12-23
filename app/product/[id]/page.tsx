@@ -11,8 +11,8 @@ import RecordView from "@/components/RecordView";
 import DeliveryEstimate from "@/components/DeliveryEstimate";
 import { colorHex, getProduct, PRODUCTS } from "@/lib/products";
 import { formatPrice } from "@/lib/formatPrice";
+import { SITE_URL, pageMetadata } from "@/lib/seo";
 
-const BASE = "https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app";
 
 export async function generateStaticParams() {
   return PRODUCTS.map((p) => ({ id: p.id }));
@@ -26,24 +26,19 @@ export async function generateMetadata({ params }: PageProps<"/product/[id]">): 
   const product = getProduct(id);
   if (!product) return {};
   const title = `${product.name} — ${formatPrice(product.price)} · Velvet & Thread`;
-  const ratingPart = product.rating !== undefined ? ` ★ ${product.rating} (${product.reviews} ${product.reviews === 1 ? "review" : "reviews"})` : "";
-  const description = `${product.blurb} Try it on with AI before you buy.${ratingPart}`;
-  return {
+  // No star rating in the meta description: catalogue ratings come from
+  // retailer listings (see ProductReviews), they are not reviews
+  // collected by this site, so they are not advertised to crawlers or
+  // share cards. The rating stays visible on the page with its label.
+  const description = `${product.blurb} Try it on with AI before you buy.`;
+  return pageMetadata({
     title,
     description,
-    openGraph: {
-      type: "website",
-      title,
-      description,
-      images: [{ url: product.image, width: 900, height: 1200, alt: product.name }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [product.image],
-    },
-  };
+    path: `/product/${product.id}`,
+    // Real pixel size of third-party catalogue photos varies and is not
+    // verified per piece, so no width/height is declared.
+    image: { url: product.image, alt: product.name },
+  });
 }
 
 export default async function ProductPage({ params }: PageProps<"/product/[id]">) {
@@ -51,33 +46,30 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
   const product = getProduct(id);
   if (!product) notFound();
 
-  const productJsonLd: Record<string, unknown> = {
+  // Honest structured data (TryOn r10): this is a demo fitting room, not
+  // the seller — nothing here can be bought or shipped (see /faq) — so
+  // there is deliberately no `offers` block claiming a price or InStock
+  // availability, and no `aggregateRating`: catalogue ratings were read
+  // from retailer listings and the written reviews on this page are
+  // labelled samples, so neither is presented to crawlers as this
+  // site's own review data.
+  const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
+    "@id": `${SITE_URL}/product/${product.id}`,
+    url: `${SITE_URL}/product/${product.id}`,
     name: product.name,
-    image: new URL(product.image, BASE).toString(),
+    image: new URL(product.image, SITE_URL).toString(),
     description: product.blurb,
+    category: product.category,
     brand: {
       "@type": "Brand",
       name: product.brand,
     },
-    offers: {
-      "@type": "Offer",
-      price: product.price,
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      url: `${BASE}/product/${product.id}`,
-    },
   };
-  if (product.rating !== undefined && product.reviews !== undefined) {
-    productJsonLd.aggregateRating = {
-      "@type": "AggregateRating",
-      ratingValue: product.rating,
-      reviewCount: product.reviews,
-    };
-  }
 
-  const categoryUrl = `${BASE}/shop?category=${product.category}`;
+  const categoryPath = `/shop?category=${product.category}`;
+  const categoryUrl = `${SITE_URL}${categoryPath}`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -94,18 +86,19 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, item: { "@id": "/", "name": "Home" } },
-              { "@type": "ListItem", position: 2, item: { "@id": "/shop", "name": "Shop" } },
+              { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+              { "@type": "ListItem", position: 2, name: "Shop", item: `${SITE_URL}/shop` },
               {
                 "@type": "ListItem",
                 position: 3,
-                item: { "@id": categoryUrl, "name": product.category },
+                name: product.category,
+                item: categoryUrl,
               },
               {
                 "@type": "ListItem",
                 position: 4,
-                item: { "@id": `${BASE}/product/${product.id}`, "name": product.name },
-                ariaCurrent: "page",
+                name: product.name,
+                item: `${SITE_URL}/product/${product.id}`,
               },
             ],
           }).replace(/</g, "\\u003c"),
@@ -120,7 +113,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
             <Link href="/shop" className="hover:text-accent">Shop</Link>
           </li>
           <li>
-            <Link href={categoryUrl} className="hover:text-accent">
+            <Link href={categoryPath} className="hover:text-accent">
               {product.category}
             </Link>
           </li>

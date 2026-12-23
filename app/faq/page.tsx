@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LOOKS, PRODUCTS, getProduct } from "@/lib/products";
 import { formatPrice } from "@/lib/formatPrice";
+import { pageMetadata } from "@/lib/seo";
 
 const TITLE = "FAQ — how the AI fitting room & demo store work · Velvet & Thread";
 const DESCRIPTION =
   "Honest answers about Velvet & Thread: how the AI try-on works (demo mode until a real Clothsy key is set), what happens to your photo, SizeFit, and why nothing here can actually be bought or shipped.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/faq" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/faq" },
-};
+  path: "/faq",
+});
 
 const aoDai = getProduct("ao-dai-vietnam");
 const nonLa = getProduct("non-la-vietnam");

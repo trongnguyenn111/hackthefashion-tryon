@@ -662,3 +662,98 @@ Local production server (`next start -p 3129`, no key, stopped afterwards):
   presentation projection at 390px) was not run in this environment —
   verified by build + curl + SSR HTML only.
 - **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+
+---
+
+## TryOn r10 — SEO / Meta / OG Audit, Sitemap & Honest JSON-LD (Dec 24, 2026 — Muse Spark)
+
+Full per-route SEO audit. No commit / push / deploy in this pass; no
+Clothsy call, no credit spent.
+
+### Audit findings (before)
+- `/shop`, `/lookbook`, `/compare`, `/wishlist` are client components
+  with no metadata at all, and `/` had none of its own — all five
+  silently inherited the generic home title/description/OG card, with
+  no canonical or `og:url` anywhere except 4 pages.
+- `/about`, `/demo`, `/before-after` had title/description/OG text but
+  no canonical, `og:url`, site name, locale, image or Twitter card.
+- Product JSON-LD claimed `offers` with a USD price and
+  `availability: InStock` for a demo store that sells and ships
+  nothing, plus `aggregateRating` built from retailer-listing ratings
+  while the written reviews on the page are labelled samples. The
+  meta description also advertised the star rating. Breadcrumb
+  `@id`s were relative (`/`, `/shop`) with an invalid `ariaCurrent`.
+- Sitemap stamped `lastModified: new Date()` on every entry (freshness
+  we cannot back up) and listed personal localStorage pages
+  (`/my-tryons`, `/wishlist`, `/compare`) that are empty for a crawler.
+- The social image declared 1200×900 while its URL only requested
+  `w=1200`; product OG images declared a guessed 900×1200.
+
+### What changed
+- **`lib/seo.ts` (new):** single source for `SITE_URL`/name/title/
+  description/social image (now a true 1200×630 crop) and
+  `pageMetadata()`, which emits title, description, canonical,
+  `og:type/site_name/locale/title/description/url/image` and a
+  `summary_large_image` Twitter card for every route. Root layout
+  keeps only site-wide defaults (no canonical/`og:url` to inherit).
+  `lib/shareTryOn.ts` / `lib/shareCard.ts` now reuse `SITE_URL`
+  instead of a second hard-coded copy of the domain.
+- **Per-route metadata:** home, about, before-after, demo, faq,
+  outfit-builder, style-finder, offline, my-tryons and product pages
+  via the helper; new server `layout.tsx` files carry metadata for
+  the client pages shop/lookbook/compare/wishlist (shop/lookbook
+  descriptions read the real 31-piece / 18-look counts from the
+  catalogue). 404 gets its own title + `noindex` and deliberately no
+  canonical. Over-long demo/before-after descriptions trimmed.
+- **Indexing:** `/my-tryons`, `/compare`, `/wishlist` are now
+  `noindex, follow` (personal, localStorage-only; share cards still
+  work) joining `/offline` (`noindex, nofollow`).
+- **Sitemap/robots:** sitemap lists every indexable route — 9 static
+  pages (incl. newer `/demo`, `/before-after`, `/outfit-builder`,
+  `/style-finder`) + all 31 products = 40 entries — with the four
+  noindex routes excluded and no fake `lastModified`. Robots still
+  disallows only `/api/` so crawlers can see the noindex metas.
+- **Honest JSON-LD:** product schema is now name/photo/description/
+  category/brand/`@id`/`url` only — no `offers`, no price, no
+  `InStock`, no `aggregateRating`, and no star rating in the meta
+  description (rating stays visible on-page with its sample label).
+  BreadcrumbList uses absolute URLs in standard `name`/`item` form.
+  Home `WebSite` gains description + `SearchAction` to the real
+  `/shop?q=` search; `Organization` gains description + logo.
+  FAQPage was already generated verbatim from the rendered Q&A —
+  unchanged. No rating, review, price or sales claim was added
+  anywhere.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `16.9s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `8.8s` |
+| Production build | `npm run build` (Next.js 16.5.0, no `CLOTHSY_API_KEY`) | Pass — 52/52 static pages | `17.2s` |
+
+Local production server (`next start`, no key, stopped afterwards),
+SSR HTML audited per route:
+- All 14 page routes + 2 sampled products → `HTTP 200`, each with a
+  unique title, self canonical, matching `og:url`, OG image and
+  Twitter `summary_large_image`; home OG image declares 1200×630.
+- `/my-tryons`, `/compare`, `/wishlist` → `robots: noindex, follow`;
+  `/offline` → `noindex, nofollow`; unknown route → `HTTP 404`,
+  own title, `noindex`, no canonical.
+- JSON-LD parses on home (`WebSite`, `Organization`), `/faq`
+  (`FAQPage`) and products (`Product`, `BreadcrumbList` with absolute
+  URLs); `aggregateRating`, `"offers"` and `InStock` absent from
+  every audited page.
+- `/sitemap.xml` → `HTTP 200`, 40 `<loc>` entries (9 static + 31
+  products), no `lastmod`; `/robots.txt` → `HTTP 200`, disallows
+  `/api/` only, points at the sitemap.
+
+### Not yet measured
+- **Live crawler/social-card rendering** (Google Rich Results Test,
+  Facebook/X card validators) needs the deployed site — not run here;
+  verified by build + curl + SSR HTML only. Removing `offers`/
+  `aggregateRating` intentionally gives up product rich-result
+  eligibility rather than claim a sale or reviews we do not have.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+- Pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.

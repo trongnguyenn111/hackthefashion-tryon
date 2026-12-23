@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PRODUCTS, getProduct } from "@/lib/products";
 import { resolveProductSource } from "@/lib/productSource";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * Checkpoint Before / After (TryOn r9): presentation page contrasting the
@@ -21,16 +22,14 @@ import { resolveProductSource } from "@/lib/productSource";
  *   none were measured for this comparison.
  */
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Checkpoint Before / After — Velvet & Thread",
   description:
-    "What changed in Velvet & Thread during HackTheFashion Checkpoint week: the 6 Dec 2026 baseline (commit 5b91928) versus the current build — My Try-Ons history, guided SIMULATED demo, verified source links, outfit builder, honest size labels, shareable wishlist, offline shell and judge checklist, with links to try each one.",
-  openGraph: {
-    title: "Checkpoint Before / After — Velvet & Thread",
-    description:
-      "An honest before/after for HackTheFashion judges: what the 6 Dec baseline already had, what Checkpoint week added, and what deliberately did not change.",
-  },
-};
+    "What changed in Velvet & Thread during HackTheFashion Checkpoint week: the 6 Dec 2026 baseline (commit 5b91928) versus the current build, with links to try each addition.",
+  ogDescription:
+    "An honest before/after for HackTheFashion judges: what the 6 Dec baseline already had, what Checkpoint week added, and what deliberately did not change.",
+  path: "/before-after",
+});
 
 type Row = {
   title: string;

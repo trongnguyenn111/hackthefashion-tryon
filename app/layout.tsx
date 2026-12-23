@@ -13,6 +13,7 @@ import CartDrawer from "@/components/CartDrawer";
 import { CartButton } from "@/components/CartButtons";
 import BackToTop from "@/components/BackToTop";
 import PwaStatus from "@/components/PwaStatus";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, SOCIAL_IMAGE } from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,22 +32,17 @@ const playfair = Playfair_Display({
   weight: ["500", "600", "700"],
 });
 
-const SITE_TITLE = "Velvet & Thread — AI Virtual Fitting Room";
-const SITE_DESCRIPTION =
-  "Try on clothes with AI before you buy. Upload your photo, pick a garment, and see yourself wearing it — powered by the Clothsy AI try-on API. Built for HackTheFashion Global'26.";
-const SOCIAL_IMAGE = {
-  url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80",
-  width: 1200,
-  height: 900,
-  alt: "A shopper carrying fashion shopping bags",
-};
+// Site-wide defaults only (TryOn r10): each route overrides title,
+// description, canonical and social cards via lib/seo pageMetadata, so
+// no canonical/og:url is set here — inheriting "/" on every page would
+// tell crawlers every route is the home page.
 
 export const viewport: Viewport = {
   themeColor: "#1c1917",
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://hackthefashion-tryon-by-nguyentrongnguyen.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   // Installable PWA shell (app/manifest.ts + public/sw.js): only the static
@@ -67,7 +63,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "Velvet & Thread",
+    siteName: SITE_NAME,
+    locale: "en_US",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     images: [SOCIAL_IMAGE],

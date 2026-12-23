@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
 import OutfitBuilder from "@/components/OutfitBuilder";
 import { PRODUCTS } from "@/lib/products";
+import { pageMetadata } from "@/lib/seo";
 
 const TITLE = "Outfit Builder — Simulated Top + Bottom Board · Velvet & Thread";
 const DESCRIPTION =
   "Pick one real catalogue top and one real catalogue bottom and save a clearly labelled SIMULATED outfit board (two catalogue photos, shop link per piece) to My Try-Ons. Not an AI try-on: nobody is shown wearing the outfit, no photo is uploaded and no Clothsy credit is spent.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/outfit-builder" },
-  openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
-    url: "/outfit-builder",
-  },
-};
+  path: "/outfit-builder",
+});
 
 export default function OutfitBuilderPage() {
   // Counts straight from the real catalogue categories (lib/outfitBuilder is
