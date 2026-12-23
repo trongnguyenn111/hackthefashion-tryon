@@ -12,6 +12,16 @@ const nextConfig: NextConfig = {
       protocol: "https" as const,
       hostname,
     })),
+    // TryOn r14 (measured): the widest slot is the 576px hero / 50vw
+    // product photo inside a 1152px container, so even a 2x display
+    // needs <= ~1300px. The default 1920/2048/3840 candidates only
+    // bloated every srcset (and could be picked on very wide screens
+    // for 50vw slots); cap the ladder at 1600.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1600],
+    // WebP stays the only optimizer format: at q75 the hero measured
+    // 21,850B WebP vs 31,787B AVIF (828w, sharp) with ~20x slower AVIF
+    // encode, so AVIF would cost bytes and CPU here, not save them.
+    formats: ["image/webp"],
   },
   async headers() {
     return [

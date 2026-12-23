@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
-import TryOnCompareModal, { type ComparePane } from "@/components/TryOnCompareModal";
+import type { ComparePane } from "@/components/TryOnCompareModal";
+
+// Comparison modal: split out of the initial bundle, mounted on first
+// open and kept mounted so its view state persists (TryOn r14).
+const TryOnCompareModal = dynamic(
+  () => import("@/components/TryOnCompareModal"),
+  { ssr: false },
+);
 import {
   MAX_TRYON_HISTORY,
   formatExpiryStatus,
@@ -157,6 +165,8 @@ export default function MyTryOnsClient() {
   const [filter, setFilter] = useState<ModeFilter>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [compareMounted, setCompareMounted] = useState(false);
+  if (compareOpen && !compareMounted) setCompareMounted(true);
   const [enlargedId, setEnlargedId] = useState<string | null>(null);
   const [showGarmentCompare, setShowGarmentCompare] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -1162,7 +1172,7 @@ export default function MyTryOnsClient() {
       })()}
 
       {/* Two-item Comparison Modal */}
-      {comparePair && ready && (
+      {compareMounted && comparePair && ready && (
         <TryOnCompareModal
           open={compareOpen}
           onClose={() => setCompareOpen(false)}

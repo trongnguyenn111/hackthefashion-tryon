@@ -983,3 +983,100 @@ Local production server (`next start -p 3133`, no key, stopped afterwards):
 - Pre-existing dirty files (`RESOURCES.md`,
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
+
+### TryOn r14 — bundle / image performance pass (Dec 24, 2026, Muse Spark)
+
+No commit / push / deploy in this pass; no Clothsy call, no credit spent.
+No catalogue data was added or changed. Measure-first: baseline was a
+clean production build of the r13 tree, per-route initial JS summed from
+the `<script src>` tags in each prerendered HTML (+ gzip of the same
+files), HTML bytes from the same files.
+
+#### Audit findings (baseline)
+- Every route shipped the same 675,029B raw / 210,900B gzip initial JS
+  (even `/faq`): ~513KB is React/Next framework, the rest is layout
+  providers + i18n + catalogue data + the always-mounted cart drawer.
+- Interaction-only UI was in the initial bundle everywhere: cart drawer
+  (renders `null` while closed), Quick View (same), comparison modal.
+- Image `srcset`s carried the default 1920/2048/3840 candidates although
+  the widest slot is the 576px hero / 50vw product photo inside a
+  1152px container (2x display needs <= ~1300px).
+- Playfair Display shipped weights 500/600/700; every `font-display`
+  heading is `font-semibold` (600), incl. the italic hero word.
+- AVIF measured and **rejected**: hero photo via sharp at q75 —
+  640w: WebP 15,418B vs AVIF 21,804B; 828w: 21,850B vs 31,787B;
+  1200w: 37,490B vs 60,023B; AVIF encode ~1.8–4.5s vs WebP ~0.1–0.2s.
+  The optimizer stays WebP-only (`formats: ["image/webp"]` made explicit).
+
+#### What changed
+- **`components/LazyCartDrawer.tsx` (new):** `next/dynamic` (`ssr:false`)
+  cart drawer, mounted on first open and kept mounted (checkout step /
+  undo state unchanged); chunk prefetched at idle except on Save-Data/2G.
+  `app/layout.tsx` renders it instead of `CartDrawer` directly.
+- **`components/ProductCard.tsx`:** Quick View dynamically imported,
+  mounted on first open, kept mounted after.
+- **`components/TryOnStudio.tsx` / `components/MyTryOnsClient.tsx`:**
+  comparison modal dynamically imported, mounted on first open, kept
+  mounted so its view/swap state persists as before.
+- **`next.config.ts`:** `images.deviceSizes` capped at
+  `[640, 750, 828, 1080, 1200, 1600]`; `formats: ["image/webp"]` explicit
+  with the AVIF measurement recorded in a comment.
+- **`app/layout.tsx`:** Playfair Display weight `["600"]` only
+  (normal + italic kept for the hero).
+- **README:** new measured performance row.
+
+#### Before / after (initial JS raw / gzip, HTML bytes)
+| Route | JS before | JS after | HTML before | HTML after |
+| --- | --- | --- | --- | --- |
+| `/faq`, `/about`, `/offline`, 404 | 675,029 / 210,900 | 650,272 / 203,393 | 79,823 (`/faq`) | 79,823 |
+| `/` | 743,800 / 231,536 | 723,401 / 227,812 | 280,836 | 266,190 |
+| `/shop` | 700,802 / 218,614 | 688,780 / 217,184 | 30,118 | 30,366 |
+| `/lookbook` | 736,743 / 229,015 | 720,168 / 226,167 | 336,022 | 316,960 |
+| `/my-tryons` | 730,326 / 227,205 | 713,244 / 223,601 | 33,538 | 33,786 |
+| `/product/[id]` (flygo) | 769,528 / 238,726 | 749,134 / 235,161 | 83,580 | 81,484 |
+| `/style-finder` | 754,633 / 233,981 | 734,472 / 230,899 | 32,011 | 32,507 |
+| `/wishlist` | 696,112 / 217,852 | 684,716 / 216,614 | 30,007 | 30,255 |
+| `/compare` | 682,301 / 212,721 | 674,377 / 211,533 | 30,046 | 30,046 |
+| `/outfit-builder` | 685,252 / 214,728 | 677,944 / 213,592 | 85,404 | 82,140 |
+| `/demo` | 679,624 / 212,597 | 654,867 / 205,090 | 54,793 | 54,793 |
+
+- Font files (`.next/static/media/*.woff2` total): 331,224B → 257,332B
+  (−73,892B; browsers only download used subsets/weights, so the saving
+  is in shipped/preload candidates, not all of it on every page).
+- Lazy chunks verified absent from initial HTML script tags: cart drawer
+  chunk (30,221B), Quick View chunks (4,741B / 4,226B), comparison modal
+  chunks (10,382B / 9,882B). Total JS across all chunks rose
+  973,262B → 1,054,387B (chunk duplication); per-route initial JS fell
+  on every route, and lazy chunks are fetched once, on use (cart at idle
+  except Save-Data/2G), then cached across routes.
+- Hero preload `srcset` now ends at 1600w (was 3840w); `w=3840` no
+  longer appears in home HTML.
+
+#### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result |
+| --- | --- | --- |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) |
+| Production build | `npm run build` (Next.js 16.5.0, no `CLOTHSY_API_KEY`) | Pass — all routes prerendered |
+
+Local production server (`next start -p 3145`, no key, stopped afterwards):
+- `/` → `200` (266,544B); `/shop` → `200` (30,421B); `/faq` → `200`
+  (80,190B); `/lookbook` → `200` (317,267B); `/my-tryons` → `200`
+  (33,853B); `/product/flygo-faux-fur-cropped-jacket` → `200` (81,591B).
+- Cart drawer lazy chunk served `200` (30,221B) when requested directly.
+- `/api/tryon` → `200` (`{"mode":"mock","hasKey":false}`, no credit).
+
+#### Not yet measured
+- **Real browser tap-through** (first cart/Quick View/compare open
+  fetching its chunk, idle prefetch, Save-Data path, iPhone Safari) was
+  not run in this environment — verified by build + chunk/HTML
+  inspection + curl only.
+- **Image optimizer bytes on Vercel:** locally the optimizer cannot fetch
+  upstream photos (VM DNS resolves hosts to a private IP and Next blocks
+  it as SSRF; `dangerouslyAllowLocalIP` was deliberately not enabled),
+  so format sizes were measured with sharp on the downloaded hero
+  instead. SafeImage's direct-retry fallback covers optimizer failures.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+- Pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.

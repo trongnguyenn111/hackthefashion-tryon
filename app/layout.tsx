@@ -9,7 +9,7 @@ import { CompareProvider } from "@/lib/compare";
 import { TryOnHistoryProvider } from "@/lib/tryOnHistory";
 import { WishlistNavLink } from "@/components/WishlistButton";
 import TryOnHistoryNavLink from "@/components/TryOnHistoryNavLink";
-import CartDrawer from "@/components/CartDrawer";
+import LazyCartDrawer from "@/components/LazyCartDrawer";
 import { CartButton } from "@/components/CartButtons";
 import BackToTop from "@/components/BackToTop";
 import PwaStatus from "@/components/PwaStatus";
@@ -32,7 +32,9 @@ const playfair = Playfair_Display({
   variable: "--font-playfair",
   subsets: ["latin", "vietnamese"],
   style: ["normal", "italic"],
-  weight: ["500", "600", "700"],
+  // Every font-display heading is font-semibold (600), incl. the italic
+  // hero word — 500/700 were shipped but never used (TryOn r14).
+  weight: ["600"],
 });
 
 // Site-wide defaults only (TryOn r10): each route overrides title,
@@ -149,7 +151,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
                 <BackToTop />
                 <PwaStatus />
-                <CartDrawer />
+                <LazyCartDrawer />
               </TryOnHistoryProvider>
             </CompareProvider>
           </WishlistProvider>

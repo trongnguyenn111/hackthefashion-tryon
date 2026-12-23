@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import SafeImage from "@/components/SafeImage";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
@@ -10,10 +11,16 @@ import { shopSourceOf } from "@/lib/catalogueFilter";
 import { QuickAddButton } from "@/components/CartButtons";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useCompare } from "@/lib/compare";
-import QuickView from "@/components/QuickView";
+// QuickView renders nothing until opened — split it out of the grid's
+// initial bundle and mount it on first open (TryOn r14).
+const QuickView = dynamic(() => import("@/components/QuickView"), {
+  ssr: false,
+});
 
 export default function ProductCard({ product }: { product: Product }) {
   const [quickOpen, setQuickOpen] = useState(false);
+  const [quickMounted, setQuickMounted] = useState(false);
+  if (quickOpen && !quickMounted) setQuickMounted(true);
   const { isCompared, toggle: toggleCompare, canAdd } = useCompare();
   const compared = isCompared(product.id);
   const compareFull = !compared && !canAdd;
@@ -129,7 +136,9 @@ export default function ProductCard({ product }: { product: Product }) {
           </button>
         </div>
       </div>
-      <QuickView product={product} open={quickOpen} onClose={() => setQuickOpen(false)} />
+      {quickMounted && (
+        <QuickView product={product} open={quickOpen} onClose={() => setQuickOpen(false)} />
+      )}
     </article>
   );
 }

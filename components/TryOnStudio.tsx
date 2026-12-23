@@ -1,10 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import BeforeAfter from "@/components/BeforeAfter";
-import TryOnCompareModal from "@/components/TryOnCompareModal";
+// Comparison modal: split out of the studio's initial bundle, mounted on
+// first open and kept mounted so its view state persists (TryOn r14).
+const TryOnCompareModal = dynamic(
+  () => import("@/components/TryOnCompareModal"),
+  { ssr: false },
+);
 import { PRODUCTS, SAMPLE_PEOPLE, getProduct, type Product } from "@/lib/products";
 import ProductSource from "@/components/ProductSource";
 import { resolveProductSource, visualizationDisclaimer } from "@/lib/productSource";
@@ -375,6 +381,8 @@ export default function TryOnStudio({
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [historySaveStatus, setHistorySaveStatus] = useState<HistorySaveStatus>("idle");
   const [compareOpen, setCompareOpen] = useState(false);
+  const [compareMounted, setCompareMounted] = useState(false);
+  if (compareOpen && !compareMounted) setCompareMounted(true);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -1664,7 +1672,7 @@ export default function TryOnStudio({
       </div>
 
       {/* Enlarged Before / After comparison modal (Original photo vs Try-on result) */}
-      {result?.resultUrl && (result.mode !== "mock" || Boolean(simulatedUrl)) && (
+      {compareMounted && result?.resultUrl && (result.mode !== "mock" || Boolean(simulatedUrl)) && (
         <TryOnCompareModal
           open={compareOpen}
           onClose={() => setCompareOpen(false)}
