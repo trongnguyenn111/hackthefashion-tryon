@@ -24,6 +24,13 @@ import {
   resolveProductSource,
   visualizationDisclaimer,
 } from "@/lib/productSource";
+import {
+  outfitPiecesTotal,
+  resolveOutfitPieces,
+  OUTFIT_BADGE,
+  OUTFIT_DISCLAIMER,
+  type OutfitPiece,
+} from "@/lib/outfitBuilder";
 
 type ModeFilter = "all" | "live" | "mock";
 
@@ -47,14 +54,49 @@ function downloadFileName(item: TryOnHistoryItem): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
-  const prefix = item.mode === "mock" ? "simulated-tryon" : "ai-tryon";
+  const prefix = item.outfit
+    ? "simulated-outfit-board"
+    : item.mode === "mock"
+      ? "simulated-tryon"
+      : "ai-tryon";
   return `${prefix}-${slug || "look"}.jpg`;
 }
 
 function modeBadgeFor(item: TryOnHistoryItem): { text: string; className: string } {
+  if (item.outfit) return { text: OUTFIT_BADGE, className: "bg-amber-400 text-amber-950" };
   return item.mode === "live"
     ? { text: "AI-GENERATED", className: "bg-emerald-600 text-white" }
     : { text: "SIMULATED — NOT AI", className: "bg-amber-400 text-amber-950" };
+}
+
+/** Per-piece shop rows for a simulated outfit board (Top + Bottom). */
+function OutfitPieceRows({ pieces }: { pieces: OutfitPiece[] }) {
+  return (
+    <ul className="mt-1.5 space-y-1.5">
+      {pieces.map((piece) => (
+        <li key={piece.role} className="text-xs leading-relaxed text-ink/60">
+          <span className="font-bold uppercase tracking-wide text-ink/70">{piece.role}:</span>{" "}
+          {piece.source.productHref ? (
+            <Link
+              href={piece.source.productHref}
+              className="font-semibold text-ink underline-offset-2 hover:text-accent hover:underline"
+            >
+              {piece.source.name}
+            </Link>
+          ) : (
+            <span className="font-semibold text-ink">{piece.source.name}</span>
+          )}
+          {piece.product && (
+            <span>
+              {" "}
+              · {formatPrice(piece.product.price)} · {piece.product.brand}
+            </span>
+          )}
+          <ProductSource source={piece.source} className="block" />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function toComparePane(item: TryOnHistoryItem, label: string, now: number): ComparePane {
@@ -65,6 +107,28 @@ function toComparePane(item: TryOnHistoryItem, label: string, now: number): Comp
   // original-listing link exists only where the catalogue carries a
   // verified shopUrl — otherwise the pane shows "Source unavailable".
   const source = resolveProductSource(item.productId, item.productName);
+  const outfitPieces = resolveOutfitPieces(item.outfit);
+  if (outfitPieces) {
+    // Simulated outfit board: both pieces keep their own shop row; the pane
+    // never collapses to a single garment or a single listing link.
+    const total = outfitPiecesTotal(outfitPieces) ?? item.productPrice;
+    return {
+      label,
+      title: item.productName,
+      subtitle: `${total !== null ? `${formatPrice(total)} total · ` : ""}${formatTimestamp(item.createdAt)}`,
+      imageSrc: src,
+      imageAlt: `Simulated outfit board (not AI, nobody wearing it): ${item.productName}`,
+      fallbackText: "No composite thumbnail was saved for this outfit board.",
+      badge: modeBadgeFor(item),
+      statusNote: expiry.label,
+      productHref: null,
+      source: null,
+      sources: outfitPieces.map((piece) => ({
+        name: `${piece.role}: ${piece.source.name}`,
+        originalListingUrl: piece.source.originalListingUrl,
+      })),
+    };
+  }
   const price = source.product ? source.product.price : item.productPrice;
   const pricePart = price !== null ? formatPrice(price) : "Custom garment";
   return {
@@ -240,6 +304,15 @@ export default function MyTryOnsClient() {
   // input. Web Share with files when supported, PNG download otherwise.
   // Works after the live 24h link expires, as long as a thumbnail was saved.
   async function handleShareCard(item: TryOnHistoryItem) {
+    if (item.outfit) {
+      // Share cards are single-garment cards; an outfit board would be
+      // misrepresented as one piece, so say so instead of making one.
+      showShareFeedback(
+        item.id,
+        "Share cards are for single-garment try-ons — this simulated outfit board keeps both pieces and their shop links here in My Try-Ons.",
+      );
+      return;
+    }
     if (shareCardBusyId) return;
     setShareCardBusyId(item.id);
     try {
@@ -275,8 +348,8 @@ export default function MyTryOnsClient() {
             {hydrated && count > 0 && <span className="text-accent">({count})</span>}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/65 sm:text-base">
-            Review your recent virtual try-ons, enlarge details, download, share a result link or a
-            share card, and compare any two looks side by side.
+            Review your recent virtual try-ons and simulated outfit boards, enlarge details,
+            download, share a result link or a share card, and compare any two looks side by side.
           </p>
           <p className="mt-1.5 text-xs font-medium text-ink/55">
             {AI_VISUALIZATION_DISCLAIMER} Simulated previews are labelled SIMULATED — NOT AI.
@@ -289,6 +362,12 @@ export default function MyTryOnsClient() {
             className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white transition hover:bg-accent active:scale-[0.98]"
           >
             + New try-on
+          </Link>
+          <Link
+            href="/outfit-builder"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-accent hover:text-accent active:scale-[0.98]"
+          >
+            Build outfit (simulated)
           </Link>
           {hydrated && items.length >= 2 && (
             <button
@@ -323,8 +402,9 @@ export default function MyTryOnsClient() {
               device from the saved result thumbnail only, with the catalogue name, price and shop
               link. Live AI result images are
               hosted by Clothsy (up to 24 hours; links may expire sooner) and loaded through this
-              app&apos;s server image optimizer when viewed; simulated previews are clearly labelled{" "}
-              <strong>SIMULATED — NOT AI</strong>.
+              app&apos;s server image optimizer when viewed; simulated previews and outfit boards
+              are clearly labelled <strong>SIMULATED — NOT AI</strong> (an outfit board is two
+              catalogue photos — nobody is wearing the outfit).
             </p>
           </div>
 
@@ -453,6 +533,12 @@ export default function MyTryOnsClient() {
             >
               Browse the shop
             </Link>
+            <Link
+              href="/outfit-builder"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full px-6 text-sm font-semibold text-ink ring-1 ring-ink/20 transition hover:ring-ink"
+            >
+              Build a simulated outfit
+            </Link>
           </div>
         </section>
       ) : (
@@ -511,6 +597,10 @@ export default function MyTryOnsClient() {
                   item.mode === "live" && (expiry.expired || !item.resultUrl);
                 const badge = modeBadgeFor(item);
                 const source = resolveProductSource(item.productId, item.productName);
+                const outfitPieces = resolveOutfitPieces(item.outfit);
+                const outfitTotal = outfitPieces
+                  ? (outfitPiecesTotal(outfitPieces) ?? item.productPrice)
+                  : null;
                 const displayPrice = source.product ? source.product.price : item.productPrice;
                 const displayBrand = source.product ? source.product.brand : item.productBrand;
                 const selectedIdx = validSelectedItems.findIndex((s) => s.id === item.id);
@@ -534,16 +624,22 @@ export default function MyTryOnsClient() {
                         setShowGarmentCompare(false);
                         setEnlargedId(item.id);
                       }}
-                      aria-label={`Enlarge try-on result for ${item.productName}`}
+                      aria-label={
+                        outfitPieces
+                          ? `Enlarge simulated outfit board: ${item.productName}`
+                          : `Enlarge try-on result for ${item.productName}`
+                      }
                       className="group relative block aspect-[3/4] w-full cursor-zoom-in overflow-hidden bg-cream text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                     >
                       {displaySrc ? (
                         <SafeImage
                           src={displaySrc}
                           alt={
-                            item.mode === "live"
-                              ? `AI-generated try-on of ${item.productName}`
-                              : `Simulated preview of ${item.productName} (not a real AI try-on)`
+                            outfitPieces
+                              ? `Simulated outfit board (not AI, nobody wearing it): ${item.productName}`
+                              : item.mode === "live"
+                                ? `AI-generated try-on of ${item.productName}`
+                                : `Simulated preview of ${item.productName} (not a real AI try-on)`
                           }
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -551,6 +647,29 @@ export default function MyTryOnsClient() {
                             expiry.expired ? "opacity-75" : ""
                           }`}
                         />
+                      ) : outfitPieces ? (
+                        <div className="flex h-full flex-col">
+                          {outfitPieces.map((piece) => (
+                            <div key={piece.role} className="relative flex-1 overflow-hidden bg-cream">
+                              {piece.product ? (
+                                <SafeImage
+                                  src={piece.product.image}
+                                  alt={`Catalogue photo of ${piece.role.toLowerCase()}: ${piece.source.name}`}
+                                  fill
+                                  sizes="(max-width: 640px) 100vw, 33vw"
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full items-center justify-center p-4 text-center text-xs text-ink/55">
+                                  {piece.role} piece unavailable in the current catalogue
+                                </div>
+                              )}
+                              <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                {piece.role}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       ) : (
                         <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                           {item.garmentImageUrl && (
@@ -602,24 +721,43 @@ export default function MyTryOnsClient() {
                     <div className="flex flex-1 flex-col p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          {source.productHref ? (
-                            <Link
-                              href={source.productHref}
-                              className="line-clamp-2 text-sm font-semibold text-ink hover:text-accent"
-                            >
-                              {source.name}
-                            </Link>
+                          {outfitPieces ? (
+                            <>
+                              <p className="line-clamp-2 text-sm font-semibold text-ink">
+                                {item.productName}
+                              </p>
+                              <p className="mt-0.5 text-xs text-ink/60">
+                                {outfitTotal !== null
+                                  ? `${formatPrice(outfitTotal)} total · 2 catalogue pieces`
+                                  : "2 catalogue pieces"}
+                              </p>
+                              <OutfitPieceRows pieces={outfitPieces} />
+                              <p className="mt-1.5 text-[11px] font-medium text-ink/55">
+                                {OUTFIT_DISCLAIMER}
+                              </p>
+                            </>
                           ) : (
-                            <p className="line-clamp-2 text-sm font-semibold text-ink">
-                              {source.name}
-                            </p>
+                            <>
+                              {source.productHref ? (
+                                <Link
+                                  href={source.productHref}
+                                  className="line-clamp-2 text-sm font-semibold text-ink hover:text-accent"
+                                >
+                                  {source.name}
+                                </Link>
+                              ) : (
+                                <p className="line-clamp-2 text-sm font-semibold text-ink">
+                                  {source.name}
+                                </p>
+                              )}
+                              <p className="mt-0.5 text-xs text-ink/60">
+                                {displayPrice !== null
+                                  ? `${formatPrice(displayPrice)}${displayBrand ? ` · ${displayBrand}` : ""}`
+                                  : "Your uploaded garment"}
+                              </p>
+                              <ProductSource source={source} className="mt-1" />
+                            </>
                           )}
-                          <p className="mt-0.5 text-xs text-ink/60">
-                            {displayPrice !== null
-                              ? `${formatPrice(displayPrice)}${displayBrand ? ` · ${displayBrand}` : ""}`
-                              : "Your uploaded garment"}
-                          </p>
-                          <ProductSource source={source} className="mt-1" />
                         </div>
                       </div>
 
@@ -790,7 +928,10 @@ export default function MyTryOnsClient() {
           enlargedItem.productId,
           enlargedItem.productName,
         );
-        const canCompareGarment = Boolean(enlargedItem.garmentImageUrl && displaySrc);
+        const enlargedOutfitPieces = resolveOutfitPieces(enlargedItem.outfit);
+        const canCompareGarment = Boolean(
+          !enlargedOutfitPieces && enlargedItem.garmentImageUrl && displaySrc,
+        );
         const feedback = shareFeedback[enlargedItem.id];
 
         return createPortal(
@@ -817,9 +958,15 @@ export default function MyTryOnsClient() {
                   <h2 id={lightboxTitleId} className="mt-1.5 font-display text-lg font-semibold text-ink sm:text-2xl">
                     {enlargedSource.name}
                   </h2>
-                  <ProductSource source={enlargedSource} className="mt-1" />
+                  {enlargedOutfitPieces ? (
+                    <OutfitPieceRows pieces={enlargedOutfitPieces} />
+                  ) : (
+                    <ProductSource source={enlargedSource} className="mt-1" />
+                  )}
                   <p className="mt-1 text-xs font-medium text-ink/55">
-                    {visualizationDisclaimer(enlargedItem.mode)}
+                    {enlargedOutfitPieces
+                      ? OUTFIT_DISCLAIMER
+                      : visualizationDisclaimer(enlargedItem.mode)}
                   </p>
                   <p className="mt-0.5 text-xs text-ink/60">
                     {formatTimestamp(enlargedItem.createdAt)} · {expiry.label}
@@ -879,14 +1026,39 @@ export default function MyTryOnsClient() {
                         <SafeImage
                           src={displaySrc}
                           alt={
-                            enlargedItem.mode === "live"
-                              ? `AI-generated try-on of ${enlargedItem.productName}`
-                              : `Simulated preview of ${enlargedItem.productName} (not AI)`
+                            enlargedOutfitPieces
+                              ? `Simulated outfit board (not AI, nobody wearing it): ${enlargedItem.productName}`
+                              : enlargedItem.mode === "live"
+                                ? `AI-generated try-on of ${enlargedItem.productName}`
+                                : `Simulated preview of ${enlargedItem.productName} (not AI)`
                           }
                           fill
                           sizes="(max-width: 640px) 92vw, 448px"
                           className="object-contain bg-cream"
                         />
+                      </div>
+                    ) : enlargedOutfitPieces ? (
+                      <div className="flex aspect-[3/4] flex-col">
+                        {enlargedOutfitPieces.map((piece) => (
+                          <div key={piece.role} className="relative flex-1 overflow-hidden bg-cream">
+                            {piece.product ? (
+                              <SafeImage
+                                src={piece.product.image}
+                                alt={`Catalogue photo of ${piece.role.toLowerCase()}: ${piece.source.name}`}
+                                fill
+                                sizes="(max-width: 640px) 92vw, 448px"
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center p-4 text-center text-xs text-ink/55">
+                                {piece.role} piece unavailable in the current catalogue
+                              </div>
+                            )}
+                            <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                              {piece.role}
+                            </span>
+                          </div>
+                        ))}
                       </div>
                     ) : (
                       <div className="flex aspect-[3/4] flex-col items-center justify-center p-6 text-center">
@@ -1001,9 +1173,11 @@ export default function MyTryOnsClient() {
           defaultView="side-by-side"
           allowSwap
           disclaimer={
-            comparePair.some((i) => i.mode === "mock")
-              ? "Visualization only — simulated previews are not AI. Not a fit or size recommendation."
-              : AI_VISUALIZATION_DISCLAIMER
+            comparePair.some((i) => i.outfit)
+              ? OUTFIT_DISCLAIMER
+              : comparePair.some((i) => i.mode === "mock")
+                ? "Visualization only — simulated previews are not AI. Not a fit or size recommendation."
+                : AI_VISUALIZATION_DISCLAIMER
           }
         />
       )}

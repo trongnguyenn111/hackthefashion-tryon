@@ -25,6 +25,12 @@ export interface ComparePane {
    * entirely for non-result panes (e.g. the shopper's original photo).
    */
   source?: Pick<ProductSourceData, "name" | "originalListingUrl"> | null;
+  /**
+   * Per-piece sources for a simulated outfit board pane (Top + Bottom), each
+   * with its own verified listing link or "Source unavailable". When set,
+   * these render instead of the single `source` row.
+   */
+  sources?: Pick<ProductSourceData, "name" | "originalListingUrl">[] | null;
 }
 
 interface TryOnCompareModalProps {
@@ -201,7 +207,11 @@ export default function TryOnCompareModal({
                     <p className="mt-0.5 font-semibold text-ink">{pane.title}</p>
                     {pane.subtitle && <p className="mt-0.5 text-ink/60">{pane.subtitle}</p>}
                     {pane.statusNote && <p className="mt-1 text-[11px] text-ink/55">{pane.statusNote}</p>}
-                    {pane.source && <ProductSource source={pane.source} className="mt-1.5" />}
+                    {pane.sources
+                      ? pane.sources.map((src, i) => (
+                          <ProductSource key={i} source={src} className="mt-1.5" />
+                        ))
+                      : pane.source && <ProductSource source={pane.source} className="mt-1.5" />}
                     {pane.productHref && (
                       <Link
                         href={pane.productHref}
@@ -257,7 +267,11 @@ export default function TryOnCompareModal({
                       {pane.statusNote && (
                         <p className="mt-1 text-[11px] text-ink/55">{pane.statusNote}</p>
                       )}
-                      {pane.source && <ProductSource source={pane.source} className="mt-1.5" />}
+                      {pane.sources
+                        ? pane.sources.map((src, i) => (
+                            <ProductSource key={i} source={src} className="mt-1.5" />
+                          ))
+                        : pane.source && <ProductSource source={pane.source} className="mt-1.5" />}
                     </div>
                     {pane.productHref && (
                       <Link

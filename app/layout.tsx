@@ -91,6 +91,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       <Link href="/lookbook" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
                         Lookbook
                       </Link>
+                      <Link href="/outfit-builder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
+                        Outfit Builder
+                      </Link>
                       <Link href="/style-finder" className="shrink-0 rounded-full px-2 py-1.5 hover:bg-ink/5 lg:px-3">
                         Style Finder
                       </Link>
@@ -141,6 +144,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <li>
                     <Link href="/lookbook" className="hover:text-accent">
                       Shoppable lookbook
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/outfit-builder" className="hover:text-accent">
+                      Outfit Builder (simulated board)
                     </Link>
                   </li>
                   <li>

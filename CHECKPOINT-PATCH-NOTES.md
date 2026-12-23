@@ -184,3 +184,83 @@ Local production server (`CLOTHSY_API_KEY=` empty, port 3109, stopped after test
   only); canvas text wrapping/ellipsis at 1080×1350 still wants one visual check with a long
   product name + long Shopee listing URL.
 - **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+
+---
+
+## TryOn r4 — Honest Outfit Builder (Dec 24, 2026 — Muse Spark)
+
+Written by **Muse Spark** (Gemini Neon + Claude Antigravity were both out of quota for
+this round). No commit / push / deploy in this pass; no Clothsy call, no credit spent.
+
+### What changed
+- **Real category data exists, so the builder is Top + Bottom only:** the catalogue
+  (`lib/products.ts`, untouched) carries a real `category` per piece — **4 Tops**
+  (Cream Chunky Knit Sweater, Red Turtleneck Sweater, Navy Off-Shoulder Striped Sweater,
+  Set Áo Len 2 Món Fair Isle) and **6 Bottoms** (Allegra K pleated skirt, Gap wide-leg
+  jeans, SANTINY leggings, Amazon Essentials bootcut jeans, BTFBM satin skirt, Kate Kasin
+  suede skirt). No "any two pieces" fallback was needed.
+- **Builder (`app/outfit-builder/page.tsx`, `components/OutfitBuilder.tsx`, new; nav +
+  footer + sitemap linked):** pick one Top and one Bottom (defaults: first catalogue Top;
+  first Bottom carrying a verified listing, Amazon Essentials bootcut jeans), preview the
+  stacked catalogue photos under a **SIMULATED OUTFIT — NOT AI** badge with the disclaimer
+  *"Simulated outfit board — not AI, nobody is wearing this outfit, and not a fit or size
+  recommendation"*, real total price (sum of the two catalogue prices), and a shop row per
+  piece. **Save simulated outfit to My Try-Ons** composites the two catalogue thumbnails on
+  a 280×373 canvas entirely in the browser (SIMULATED band baked across the seam, same
+  65,000-char thumbnail cap) and saves via the existing history store. No photo upload, no
+  `/api/tryon` fetch, no Clothsy credit — in live mode too. If a CDN blocks canvas reads,
+  the board still saves without a composite and My Try-Ons shows the two catalogue photos
+  stacked instead, with honest feedback either way.
+- **History model (`lib/tryOnHistory.tsx`, `lib/outfitBuilder.ts` new):** a saved board is
+  `mode: "mock"`, `productId: null` (so no single-piece resolver can pass it off as the top
+  alone), `resultUrl`/`tryOnId` null, price = real sum, plus a new optional
+  `outfit: { topProductId, bottomProductId }` ref. `sanitiseEntry` (now exported for
+  verification) keeps the ref only on mock entries with two distinct well-formed ids — a
+  live entry carrying one has it dropped — and legacy entries without it stay valid.
+  Pair validation requires the ids to resolve to real catalogue pieces categorised
+  `Tops`/`Bottoms` respectively; dresses, swapped roles, unknown or identical ids are
+  rejected. A piece that later leaves the catalogue renders as "Unavailable piece" with no
+  price/link and no partial total.
+- **Shop link per piece:** each piece resolves through the r2 compare-to-shop resolver —
+  **View original listing ↗** only where the catalogue carries a verified `shopUrl`
+  (**2 of 6 bottoms** — Amazon Essentials bootcut, BTFBM satin skirt; **0 of 4 tops**),
+  otherwise **Source unavailable** next to the labelled internal product page. No listing
+  URL is ever guessed.
+- **My Try-Ons (`components/MyTryOnsClient.tsx`, `components/TryOnCompareModal.tsx`):**
+  outfit boards show the SIMULATED OUTFIT badge, both pieces with price/brand/shop row and
+  the outfit disclaimer on the card, in the enlarge lightbox, and in the compare modal
+  (side-by-side + slider, via a new per-piece `sources` pane field). "Share card (PNG)" on
+  a board explains share cards are single-garment only instead of making a one-piece card;
+  download filename is `simulated-outfit-board-…`. Header/empty state link to the builder.
+- **Unchanged:** `lib/products.ts` (no synthetic products/prices/images), `lib/clothsy.ts`,
+  `app/api/tryon/route.ts`; pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched; no live Clothsy credit spent.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `3.8s` |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `15.3s` |
+| Production build | `npm run build` (Next.js 16.5.0 Turbopack) | Pass — **48/48** static pages (incl. new `○ /outfit-builder`); compile `1.4s`, TS `3.6s`, static gen `2.9s`. First attempt failed prerender (server page importing the client canvas module for counts); fixed by reading counts from the catalogue directly, rebuild green | `9.6s` |
+| Outfit model assertions | Compiled `lib/outfitBuilder.ts` + `lib/tryOnHistory.tsx` (+ deps) to `/tmp`, ran Node assertions | Pass (**211 assertions**: all 4×6=24 Top+Bottom pairs — mock entry, `productId: null`, exact total/name, per-piece listing URL exactly the catalogue `shopUrl` or null, product hrefs, sanitise round-trip; dress-as-top / top-as-bottom / swapped / unknown / identical pairs rejected; stale piece → no price/link/total; live entry drops outfit ref; legacy entry still valid; remote thumbnail rejected; disclaimer/badge say NOT AI + nobody wearing) | `<5s` |
+| Default-pair image CORS | `curl -I -H "Origin: …"` on Cream Chunky Knit Sweater (scene7) + Amazon Essentials bootcut (Amazon CDN) | Both `200 image/jpeg`, `Access-Control-Allow-Origin: *` — canvas composite can read both default images | — |
+
+Local production server (`CLOTHSY_API_KEY=` empty, mock mode):
+- `/outfit-builder` → `HTTP 200` (`62,603 bytes`, `0.045s`) — SSR HTML contains the
+  SIMULATED OUTFIT badge, both default pieces, the save button, "nobody is wearing",
+  9× "Source unavailable" and 6× "View original listing" across the pickers/preview
+- `/my-tryons` → `HTTP 200` (`26,066 bytes`, `0.009s`) — SSR HTML contains the
+  "Build outfit (simulated)" link and outfit-board copy
+- `/` → `HTTP 200` (`198,871 bytes`, `0.015s`)
+- `/api/tryon` → `HTTP 200` (`30 bytes`, `0.090s`, body `{"mode":"mock","hasKey":false}`)
+
+### Not yet measured
+- **Real physical iPhone / iOS Safari:** pick → save → board in My Try-Ons (canvas composite
+  from scene7/Amazon CDNs, picker layout at 390px) was not run on a physical device.
+- **Interactive browser click-through** of the builder save flow was not run in this
+  environment (verified by build + SSR HTML + model assertions + CORS headers only); pairs
+  whose CDN blocks canvas reads fall back to stacked catalogue photos by design, but that
+  fallback was not exercised live.
+- **Live Clothsy try-on:** intentionally not invoked; the builder never calls it, and no
+  credit was spent.

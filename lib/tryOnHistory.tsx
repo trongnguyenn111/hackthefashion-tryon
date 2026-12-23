@@ -29,6 +29,17 @@ const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
 export type TryOnMode = "live" | "mock";
 
+/**
+ * Simulated outfit board (TryOn r4): two real catalogue pieces (one Tops,
+ * one Bottoms) saved together. Only ever valid on a "mock" entry — an outfit
+ * board is a side-by-side catalogue composite, never an AI try-on of a person
+ * wearing the outfit, so a live entry carrying this ref has it dropped.
+ */
+export interface TryOnOutfitRef {
+  topProductId: string;
+  bottomProductId: string;
+}
+
 export interface TryOnHistoryItem {
   id: string;
   mode: TryOnMode;
@@ -52,6 +63,8 @@ export interface TryOnHistoryItem {
   resultUrl: string | null;
   /** Compact local JPEG thumbnail (<=280px wide) of the finished result/simulated composite. */
   thumbnailDataUrl: string | null;
+  /** Simulated outfit board pieces (mock mode only); absent/null for single-garment try-ons. */
+  outfit?: TryOnOutfitRef | null;
 }
 
 export type NewTryOnHistoryEntry = Omit<TryOnHistoryItem, "id"> & { id?: string };
@@ -153,9 +166,13 @@ export function formatExpiryStatus(
     return {
       expired: false,
       expiringSoon: false,
-      label: item.thumbnailDataUrl
-        ? "Simulated preview · thumbnail saved on this device"
-        : "Simulated run · metadata saved on this device",
+      label: item.outfit
+        ? item.thumbnailDataUrl
+          ? "Simulated outfit board · thumbnail saved on this device"
+          : "Simulated outfit board · metadata saved on this device"
+        : item.thumbnailDataUrl
+          ? "Simulated preview · thumbnail saved on this device"
+          : "Simulated run · metadata saved on this device",
     };
   }
   const expiresAt = getEffectiveExpiresAt(item);
@@ -269,7 +286,7 @@ export async function createCompactThumbnail(
   }
 }
 
-function sanitiseEntry(raw: unknown, now = Date.now()): TryOnHistoryItem | null {
+export function sanitiseEntry(raw: unknown, now = Date.now()): TryOnHistoryItem | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Partial<TryOnHistoryItem>;
   const id = sanitiseEntryId(r.id);
@@ -288,6 +305,17 @@ function sanitiseEntry(raw: unknown, now = Date.now()): TryOnHistoryItem | null 
       : null;
 
   const expired = r.mode === "live" && expiresAt !== null && now >= expiresAt;
+  // Outfit boards are simulated composites only: keep the ref solely on mock
+  // entries with two distinct, well-formed catalogue ids.
+  const outfit: TryOnOutfitRef | null =
+    r.mode === "mock" &&
+    r.outfit &&
+    typeof r.outfit === "object" &&
+    isSafeProductId(r.outfit.topProductId) &&
+    isSafeProductId(r.outfit.bottomProductId) &&
+    r.outfit.topProductId !== r.outfit.bottomProductId
+      ? { topProductId: r.outfit.topProductId, bottomProductId: r.outfit.bottomProductId }
+      : null;
   const productName = r.productName.trim().slice(0, 140);
   const productBrand =
     typeof r.productBrand === "string" && r.productBrand.trim().length > 0
@@ -317,6 +345,7 @@ function sanitiseEntry(raw: unknown, now = Date.now()): TryOnHistoryItem | null 
     // Strip expired live URLs while keeping thumbnailDataUrl intact; never persist non-https URLs.
     resultUrl: r.mode === "live" && !expired && isSafeHttpsUrl(r.resultUrl) ? r.resultUrl : null,
     thumbnailDataUrl: isSafeThumbnailDataUrl(r.thumbnailDataUrl) ? r.thumbnailDataUrl : null,
+    outfit,
   };
 }
 
@@ -352,6 +381,7 @@ function mergeDuplicateEntry(
     garmentImageUrl: existing.garmentImageUrl ?? incoming.garmentImageUrl,
     resultUrl: existing.mode === "live" && !expired ? (incoming.resultUrl ?? existing.resultUrl) : null,
     thumbnailDataUrl: existing.thumbnailDataUrl ?? incoming.thumbnailDataUrl,
+    outfit: existing.mode === "mock" ? (existing.outfit ?? incoming.outfit ?? null) : null,
   };
 }
 
