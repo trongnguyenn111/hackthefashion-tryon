@@ -1,29 +1,26 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import CompareBar from "@/components/CompareBar";
 import { useCompare } from "@/lib/compare";
-import { CATEGORIES, OCCASIONS, PRODUCTS, occasionsFor, type Category, type Occasion } from "@/lib/products";
-import { COLOR_FAMILIES, productInFamily } from "@/lib/colorFamilies";
-
-type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "name";
-
-const SORTS: { id: SortKey; label: string }[] = [
-  { id: "featured", label: "Featured" },
-  { id: "price-asc", label: "Price: low to high" },
-  { id: "price-desc", label: "Price: high to low" },
-  { id: "rating", label: "Top rated" },
-  { id: "name", label: "Name A–Z" },
-];
-
-const PRICE_RANGES = [
-  { id: "all", label: "All prices", test: () => true },
-  { id: "under-50", label: "Under $50", test: (p: number) => p < 50 },
-  { id: "50-100", label: "$50 – $100", test: (p: number) => p >= 50 && p <= 100 },
-  { id: "over-100", label: "Over $100", test: (p: number) => p > 100 },
-] as const;
+import { CATEGORIES, OCCASIONS, PRODUCTS, type Category, type Occasion } from "@/lib/products";
+import { COLOR_FAMILIES } from "@/lib/colorFamilies";
+import { formatPrice } from "@/lib/formatPrice";
+import {
+  CATALOGUE_SOURCES,
+  PRICE_BOUNDS,
+  PRICE_RANGES,
+  SORTS,
+  VERIFIED_SOURCE_COUNT,
+  categoryCount,
+  filterCatalogue,
+  isPriceRangeId,
+  isSortKey,
+  parsePriceBound,
+  type SortKey,
+} from "@/lib/catalogueFilter";
 
 const PAGE_SIZE = 12;
 
@@ -76,15 +73,37 @@ function ShopInner() {
       : "All",
   );
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const [sort, setSort] = useState<SortKey>("featured");
-  const [priceRange, setPriceRange] = useState<(typeof PRICE_RANGES)[number]["id"]>("all");
-  const [minPrice, setMinPrice] = useState<string>("");
-  const [maxPrice, setMaxPrice] = useState<string>("");
-  const [brand, setBrand] = useState<string>("all");
-  const [size, setSize] = useState<string>("all");
+  const initialSort = params.get("sort");
+  const [sort, setSort] = useState<SortKey>(isSortKey(initialSort) ? initialSort : "featured");
+  const initialPriceRange = params.get("price");
+  const [priceRange, setPriceRange] = useState<string>(
+    isPriceRangeId(initialPriceRange) ? initialPriceRange : "all",
+  );
+  const [minPrice, setMinPrice] = useState<string>(params.get("min") ?? "");
+  const [maxPrice, setMaxPrice] = useState<string>(params.get("max") ?? "");
+  const initialBrand = params.get("brand");
+  const [brand, setBrand] = useState<string>(
+    initialBrand && ALL_BRANDS.some((b) => b.brand === initialBrand) ? initialBrand : "all",
+  );
+  const initialSize = params.get("size");
+  const [size, setSize] = useState<string>(
+    initialSize && ALL_SIZES.includes(initialSize) ? initialSize : "all",
+  );
+  // Shop source = verified original-listing hostname only (see
+  // lib/catalogueFilter.ts); pieces without one are "Source unavailable".
+  const initialSource = params.get("source");
+  const [source, setSource] = useState<string>(
+    initialSource && CATALOGUE_SOURCES.some((s) => s.id === initialSource)
+      ? initialSource
+      : "all",
+  );
   // Colour families (multi-select): a product matches if ANY of its real
   // `colors` falls in ANY selected family.
-  const [colorFamilies, setColorFamilies] = useState<string[]>([]);
+  const [colorFamilies, setColorFamilies] = useState<string[]>(() => {
+    const raw = params.get("colour") ?? params.get("color") ?? "";
+    const valid = new Set(COLOR_FAMILIES.map((f) => f.id));
+    return raw.split(",").filter((id) => valid.has(id));
+  });
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const { count: compareCount } = useCompare();
 
@@ -96,6 +115,7 @@ function ShopInner() {
     maxPrice !== "" ||
     brand !== "all" ||
     size !== "all" ||
+    source !== "all" ||
     colorFamilies.length > 0 ||
     query !== "";
   const clearFilters = () => {
@@ -106,51 +126,54 @@ function ShopInner() {
     setMaxPrice("");
     setBrand("all");
     setSize("all");
+    setSource("all");
     setColorFamilies([]);
     setQuery("");
     setSort("featured");
     setVisibleCount(PAGE_SIZE);
   };
 
-  const filtered = useMemo(() => {
-    const range = PRICE_RANGES.find((r) => r.id === priceRange) ?? PRICE_RANGES[0];
-    const minVal = minPrice.trim() !== "" ? Number(minPrice) : null;
-    const maxVal = maxPrice.trim() !== "" ? Number(maxPrice) : null;
-    const list = PRODUCTS.filter((p) => {
-      if (category !== "All" && p.category !== category) return false;
-      if (occasion !== "All" && !occasionsFor(p).includes(occasion)) return false;
-      if (!range.test(p.price)) return false;
-      if (minVal !== null && !Number.isNaN(minVal) && p.price < minVal) return false;
-      if (maxVal !== null && !Number.isNaN(maxVal) && p.price > maxVal) return false;
-      if (brand !== "all" && p.brand !== brand) return false;
-      if (size !== "all" && !p.sizes.includes(size)) return false;
-      if (
-        colorFamilies.length > 0 &&
-        !COLOR_FAMILIES.some((f) => colorFamilies.includes(f.id) && productInFamily(p, f))
-      ) {
-        return false;
-      }
-      if (
-        query &&
-        !`${p.name} ${p.blurb} ${p.category} ${p.brand}`.toLowerCase().includes(query.toLowerCase())
-      ) {
-        return false;
-      }
-      return true;
-    });
-    switch (sort) {
-      case "price-asc":
-        return [...list].sort((a, b) => a.price - b.price);
-      case "price-desc":
-        return [...list].sort((a, b) => b.price - a.price);
-      case "rating":
-        return [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0));
-      case "name":
-        return [...list].sort((a, b) => a.name.localeCompare(b.name));
-      default:
-        return list;
-    }
-  }, [category, occasion, query, sort, priceRange, minPrice, maxPrice, brand, size, colorFamilies]);
+  // Keep the URL shareable: every active search/filter/sort is reflected in
+  // the query string (defaults omitted) via replaceState, so a copied link
+  // restores the exact same view without adding history entries per keystroke.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (query.trim() !== "") next.set("q", query);
+    if (category !== "All") next.set("category", category);
+    if (occasion !== "All") next.set("occasion", occasion);
+    if (sort !== "featured") next.set("sort", sort);
+    if (priceRange !== "all") next.set("price", priceRange);
+    if (minPrice.trim() !== "") next.set("min", minPrice.trim());
+    if (maxPrice.trim() !== "") next.set("max", maxPrice.trim());
+    if (brand !== "all") next.set("brand", brand);
+    if (size !== "all") next.set("size", size);
+    if (source !== "all") next.set("source", source);
+    if (colorFamilies.length > 0) next.set("colour", colorFamilies.join(","));
+    const qs = next.toString();
+    window.history.replaceState(null, "", qs ? `/shop?${qs}` : "/shop");
+  }, [query, category, occasion, sort, priceRange, minPrice, maxPrice, brand, size, source, colorFamilies]);
+
+  const minVal = parsePriceBound(minPrice);
+  const maxVal = parsePriceBound(maxPrice);
+  const priceBoundsInverted = minVal !== null && maxVal !== null && minVal > maxVal;
+
+  const filtered = useMemo(
+    () =>
+      filterCatalogue(PRODUCTS, {
+        query,
+        category,
+        occasion,
+        priceRange,
+        minPrice,
+        maxPrice,
+        brand,
+        size,
+        source,
+        colorFamilies,
+        sort,
+      }),
+    [category, occasion, query, sort, priceRange, minPrice, maxPrice, brand, size, source, colorFamilies],
+  );
 
   const toggleColorFamily = (id: string) => {
     setColorFamilies((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -166,6 +189,12 @@ function ShopInner() {
       <p className="mt-2 max-w-2xl text-ink/60">
         Every item has a virtual fitting room on its page. Try it on with your own photo, check your
         size, then decide — no guessing, no returns roulette.
+      </p>
+      <p className="mt-2 max-w-2xl text-sm text-ink/50">
+        {PRODUCTS.length} catalogue pieces, list prices {formatPrice(PRICE_BOUNDS.min)}–
+        {formatPrice(PRICE_BOUNDS.max)}. Only {VERIFIED_SOURCE_COUNT} of {PRODUCTS.length} carry a
+        verified original-listing link — filter by shop source below; the rest are labelled Source
+        unavailable rather than guessed from brand or photo.
       </p>
 
       {/* Occasions */}
@@ -204,7 +233,10 @@ function ShopInner() {
               category === c ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-ink/15 hover:ring-ink"
             }`}
           >
-            {c}
+            {c}{" "}
+            <span className={category === c ? "text-white/70" : "text-ink/45"}>
+              ({categoryCount(c)})
+            </span>
           </button>
         ))}
       </div>
@@ -253,17 +285,32 @@ function ShopInner() {
 
       {/* Search / sort / price / size */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          aria-label="Search styles"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setVisibleCount(PAGE_SIZE);
-          }}
-          placeholder="Search styles…"
-          className="w-full rounded-full border border-ink/15 bg-white px-4 py-2 text-sm outline-none focus:border-accent sm:w-64"
-        />
+        <div className="relative w-full sm:w-72">
+          <input
+            type="search"
+            aria-label="Search styles by name, brand, category, fabric, colour or shop source"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            placeholder="Search name, brand, fabric, colour, source…"
+            className="w-full rounded-full border border-ink/15 bg-white py-2 pl-4 pr-9 text-sm outline-none focus:border-accent"
+          />
+          {query !== "" && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                setVisibleCount(PAGE_SIZE);
+              }}
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-ink/50 transition hover:bg-ink/5 hover:text-ink"
+            >
+              ×
+            </button>
+          )}
+        </div>
         <label className="flex items-center gap-2 text-sm text-ink/60">
           Sort
           <select
@@ -287,7 +334,7 @@ function ShopInner() {
           <select
             value={priceRange}
             onChange={(e) => {
-              setPriceRange(e.target.value as (typeof PRICE_RANGES)[number]["id"]);
+              setPriceRange(e.target.value);
               setVisibleCount(PAGE_SIZE);
             }}
             aria-label="Filter by price"
@@ -295,7 +342,7 @@ function ShopInner() {
           >
             {PRICE_RANGES.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.label}
+                {r.label} ({r.count})
               </option>
             ))}
           </select>
@@ -347,6 +394,25 @@ function ShopInner() {
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm text-ink/60">
+          Shop source
+          <select
+            value={source}
+            onChange={(e) => {
+              setSource(e.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            aria-label="Filter by verified shop source"
+            className="rounded-full border border-ink/15 bg-white px-3 py-2 text-sm font-medium text-ink outline-none focus:border-accent"
+          >
+            <option value="all">All sources ({PRODUCTS.length})</option>
+            {CATALOGUE_SOURCES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label} ({s.count})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-ink/60">
           My size
           <select
             value={size}
@@ -379,10 +445,30 @@ function ShopInner() {
         )}
       </div>
 
-      {filtered.length === 0 ? (
-        <p className="mt-12 rounded-3xl bg-white p-8 text-center text-ink/60 ring-1 ring-ink/10">
-          Nothing matches that search yet. Try another word, occasion, colour or price range.
+      {priceBoundsInverted && minVal !== null && maxVal !== null && (
+        <p role="alert" className="mt-3 text-sm font-medium text-accent">
+          Minimum price {formatPrice(minVal)} is higher than maximum price {formatPrice(maxVal)} —
+          no piece can match both. Lower the minimum or raise the maximum.
         </p>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="mt-12 rounded-3xl bg-white p-8 text-center ring-1 ring-ink/10">
+          <p className="text-ink/60">
+            Nothing matches that combination yet. Try another word, category, colour, price range
+            or shop source — only {VERIFIED_SOURCE_COUNT} of {PRODUCTS.length} pieces have a
+            verified original listing.
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent"
+            >
+              Clear all filters ×
+            </button>
+          )}
+        </div>
       ) : (
         <>
           <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">

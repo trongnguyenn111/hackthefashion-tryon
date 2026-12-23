@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Product } from "@/lib/products";
 import { colorHex } from "@/lib/products";
 import { formatPrice } from "@/lib/formatPrice";
+import { shopSourceOf } from "@/lib/catalogueFilter";
 import { QuickAddButton } from "@/components/CartButtons";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useCompare } from "@/lib/compare";
@@ -16,6 +17,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const { isCompared, toggle: toggleCompare, canAdd } = useCompare();
   const compared = isCompared(product.id);
   const compareFull = !compared && !canAdd;
+  const source = shopSourceOf(product);
   return (
     <article className="group overflow-hidden rounded-3xl bg-white ring-1 ring-ink/10 transition hover:shadow-[0_20px_50px_-25px_rgba(28,25,23,0.4)]">
       <div className="relative">
@@ -59,6 +61,21 @@ export default function ProductCard({ product }: { product: Product }) {
           {product.rating !== undefined && product.reviews !== undefined
             ? `★ ${product.rating} (${product.reviews} ${product.reviews === 1 ? "review" : "reviews"})`
             : "—"} · {product.fit}
+        </p>
+        <p className="mt-1 text-[11px] text-ink/50">
+          {source.host && product.shopUrl ? (
+            <a
+              href={product.shopUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`View original listing for ${product.name} on ${source.label} (opens in a new tab)`}
+              className="font-medium text-accent hover:underline"
+            >
+              Original listing · {source.label} ↗
+            </a>
+          ) : (
+            "Source unavailable"
+          )}
         </p>
         <div className="mt-2 flex items-center gap-1.5" aria-label={`Colours: ${product.colors.join(", ")}`}>
           {product.colors.map((c) => (

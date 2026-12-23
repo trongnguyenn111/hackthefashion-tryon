@@ -757,3 +757,84 @@ SSR HTML audited per route:
 - Pre-existing dirty files (`RESOURCES.md`,
   `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
   `arbiter-prep-20261217/`) untouched.
+
+---
+
+## TryOn r11 — Catalogue Search / Filter by Real Price, Category & Shop Source, Price Sort (Dec 24, 2026 — Muse Spark)
+
+No commit / push / deploy in this pass; no Clothsy call, no credit spent.
+No catalogue data was added or changed — every count, bound and label
+below is computed from the existing 31 entries in `lib/products.ts`.
+
+### Audit findings (before)
+- `/shop` already had a search box, category pills, price buckets +
+  min/max, brand/size/colour/occasion filters and price sort — but
+  search was a single substring over name/blurb/category/brand only
+  (multi-word queries in a different order failed; fabric, colour,
+  source and price were unsearchable), and there was **no shop-source
+  filter at all**.
+- Price buckets showed no counts, category pills showed no counts, and
+  a min price above the max price silently returned an empty grid.
+- Only `q`/`category`/`occasion` were read from the URL and nothing was
+  written back, so a filtered/sorted view could not be shared as a link.
+- Price-sort ties (three real $32.99 pieces) had no explicit tie-break;
+  "Top rated" treated unrated pieces as rating 0.
+
+### What changed
+- **`lib/catalogueFilter.ts` (new):** pure search/filter/sort logic.
+  - **Shop source** = verified `shopUrl` hostname only (https, no
+    embedded credentials — same rule as `lib/productSource.ts`):
+    Amazon (amazon.com) 4, Shopee (shopee.vn) 2, Source unavailable 25.
+    Brand, photo host and image CDN are never treated as the shop.
+  - **Real price data:** bounds computed from the catalogue
+    ($3.01–$450); bucket counts computed, not typed (Under $50: 20,
+    $50–$100: 5, Over $100: 6); min/max parsing rejects
+    empty/invalid/negative as "no bound".
+  - **Search:** multi-word AND, any order, diacritic-insensitive
+    ("ao dai" finds Áo Dài), over name/brand/category/blurb/fabric/fit/
+    badge/colours/sizes, the piece's own real price ("32.99" finds the
+    three $32.99 pieces) and its verified source label/host
+    ("shopee" → 2, "source unavailable" → 25).
+  - **Sort:** price low→high / high→low with deterministic name→id
+    tie-break (exact price mirrors); rating puts unrated pieces last
+    instead of inventing a 0 rating; featured = catalogue order.
+- **`app/shop/page.tsx`:** uses the shared logic; category pills and
+  price/source options show real counts; new **Shop source** select;
+  intro line states the real price span and that only 6 of 31 pieces
+  carry a verified listing; inverted min/max shows an explicit warning
+  instead of a silent empty grid; empty state explains the source
+  limit and offers Clear-all; search gets a clear button. All active
+  search/filters/sort sync to the URL via `history.replaceState`
+  (defaults omitted) and are restored from it on load, validated
+  against the real catalogue values — e.g.
+  `/shop?source=shopee.vn&sort=price-asc`.
+- **`components/ProductCard.tsx`:** provenance line on every card —
+  **Original listing · Amazon (amazon.com) ↗** / **Shopee (shopee.vn) ↗**
+  linking the verified listing, otherwise **Source unavailable**.
+- **README:** shop row rewritten with the computed counts above.
+
+### Verification & measurements (Dec 24, 2026)
+| Check | Command | Result | Timing |
+| --- | --- | --- | --- |
+| Logic test | Node 24 `--experimental-strip-types` script importing `lib/catalogueFilter.ts` + real `PRODUCTS` | Pass — sources 4/2/25, bounds $3.01–$450, buckets 20/5/6, categories 31/4/9/6/6/4/2; `shopee`→2, `amazon.com`→4, `brown suede`→1, `32.99`→3, `ao dai`→2; price asc/desc strictly sorted and exact mirrors; min>max→0, invalid/negative bound→31 (ignored); unrated last under rating sort | `<1s` |
+| ESLint | `npm run lint` | Pass (0 errors, 0 warnings) | `16.6s` |
+| TypeScript | `npx tsc --noEmit` | Pass (0 errors) | `7.0s` |
+| Production build | `npm run build` (Next.js 16.5.0, no `CLOTHSY_API_KEY`) | Pass — 52/52 static pages | `17.6s` |
+
+Local production server (`next start -p 3131`, no key, stopped afterwards):
+- `/shop` and `/shop?source=shopee.vn&sort=price-asc` → `HTTP 200`
+  (`26,506 bytes`); SSR HTML is the pre-existing Suspense fallback
+  ("Loading styles…", because the page reads `useSearchParams`), so
+  the new controls were verified in the built client chunk instead
+  (`Shop source`, `Source unavailable`, `shopee.vn` present).
+- `/` → `HTTP 200` (`277,174 bytes`); `/api/tryon` → `HTTP 200`
+  (`{"mode":"mock","hasKey":false}`, no credit).
+
+### Not yet measured
+- **Real browser tap-through** (typing, selects, URL restore on iPhone
+  Safari) was not run in this environment — verified by logic test +
+  build + curl + bundle inspection only.
+- **Live Clothsy try-on:** intentionally not invoked; no credit spent.
+- Pre-existing dirty files (`RESOURCES.md`,
+  `.muse-github-snapshot-sync.json`, `SHOPEE-CRAWL-TEST-2026-12-07.md`,
+  `arbiter-prep-20261217/`) untouched.
