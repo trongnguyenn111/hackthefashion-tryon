@@ -1,0 +1,42 @@
+name: Catalogue correction
+description: A product name, price, rating or source link is wrong or missing
+title: "[Catalogue] "
+labels: ["catalogue"]
+body:
+  - type: input
+    id: product
+    attributes:
+      label: Product
+      description: Product name and, if you have it, the /product/<id> page or productId.
+      placeholder: LOMON Fuzzy Sherpa Fleece Vest (/product/...)
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: What is wrong?
+      options:
+        - Name / brand
+        - Price
+        - Rating
+        - Original-listing link (wrong, dead or missing)
+        - Photo
+        - Sizes / fit label
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Correct value
+      description: What it should say, exactly as on the original listing.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source URL
+      description: Link to the real original listing showing the correct value. Corrections without a source cannot be applied.
+      placeholder: https://...
+    validations:
+      required: true

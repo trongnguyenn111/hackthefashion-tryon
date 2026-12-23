@@ -1,0 +1,55 @@
+name: Bug report
+description: Something is broken or behaves wrongly
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to /shop
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page / route
+      description: For example /, /shop, /my-tryons, /product/<id>.
+      placeholder: /shop
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      description: The header badge shows whether the site is in demo or live mode.
+      options:
+        - Demo / mock (SIMULATED)
+        - Live AI
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      placeholder: Safari on iPhone, Chrome on Windows, ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This report contains no personal photos, API keys or other secrets.
+          required: true
